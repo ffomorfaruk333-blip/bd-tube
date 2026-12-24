@@ -1,27 +1,26 @@
+
 {
   "id": "./",
-  "name": "BD Tube — ভিডিও দেখুন ও শেয়ার করুন",
+  "name": "BD Tube - Video Sharing Platform",
   "short_name": "BD Tube",
-  "description": "BD Tube-এ ভিডিও দেখুন, আপলোড করুন এবং বন্ধুদের সঙ্গে শেয়ার করুন।",
+  "description": "Watch, upload and share videos on BD Tube.",
   "lang": "bn",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui"],
-  "orientation": "any",
+  "orientation": "portrait",
   "background_color": "#ffffff",
   "theme_color": "#f97316",
-  "categories": ["video", "entertainment", "social"],
-  "prefer_related_applications": false,
+  "categories": ["entertainment", "social"],
   "icons": [
     {
-      "src": "icons/icon-192.png",
+      "src": "./icons/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icons/icon-512.png",
+      "src": "./icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"

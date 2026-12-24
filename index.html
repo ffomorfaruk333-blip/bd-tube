@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="en">
 <head>
@@ -83,17 +84,36 @@ a{color:inherit;text-decoration:none}
 .actionsrow{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
 .comment{padding:10px;background:#f7f7f7;border-radius:9px;margin:8px 0}
 .comment small{color:var(--muted)}
+.comment-user{display:flex;align-items:center;gap:9px;margin-bottom:5px}
+.comment-avatar{width:34px;height:34px;flex:0 0 34px;border-radius:50%;overflow:hidden;background:#eee;display:grid;place-items:center;font-weight:800}
+.comment-avatar img{width:100%;height:100%;object-fit:cover}
 .related-title{font-size:19px;margin:22px 0 12px}
 .related-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
 .related-card{border:1px solid var(--line);border-radius:10px;overflow:hidden;text-align:left;background:#fff;padding:0}
 .related-card img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
 .related-card b{display:block;padding:8px;font-size:13px}
-.shorts-view{display:flex;justify-content:center;align-items:flex-start;gap:12px;padding:10px}
-.shorts-screen{position:relative;width:min(430px,72vw);height:min(76vh,760px);background:#000;border-radius:16px;overflow:hidden}
+
+/* Shorts: vertical 9:16 player */
+.shorts-view{position:relative;display:flex;justify-content:center;align-items:flex-start;gap:12px;padding:10px;min-height:300px}
+.shorts-screen{position:relative;width:min(430px,calc(76vh * 9 / 16));height:min(76vh,760px);aspect-ratio:9/16;flex:0 0 auto;background:#000;border-radius:16px;overflow:hidden}
 .shorts-screen video{width:100%;height:100%;object-fit:contain;background:#000}
-.shorts-rail{display:flex;flex-direction:column;gap:17px;align-items:center;justify-content:flex-end;padding:15px 3px}
-.rail-btn{border:0;background:#fff;color:#222;display:grid;justify-items:center;gap:3px;font-size:12px;font-weight:700}
+.shorts-rail{display:flex;flex-direction:column;gap:17px;align-items:center;justify-content:flex-end;padding:15px 3px;align-self:stretch}
+.rail-btn{border:0;background:#fff;color:#222;display:grid;justify-items:center;gap:3px;font-size:12px;font-weight:700;padding:3px}
 .rail-btn strong{font-size:25px}
+.rail-btn:active{color:var(--red)}
+/* Shorts cards are vertical too */
+.short-card .thumb{aspect-ratio:9/16}
+.short-card .thumb img{object-fit:cover}
+
+/* Shorts comment side panel */
+.shorts-comments-panel{position:absolute;z-index:8;top:10px;bottom:10px;right:60px;width:min(360px,calc(100% - 90px));background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 35px #0003;display:flex;flex-direction:column;overflow:hidden}
+.shorts-comments-head{min-height:52px;padding:10px 13px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);background:#fff}
+.shorts-comments-head b{font-size:16px}
+.shorts-comments-close{width:34px;height:34px;border:0;border-radius:50%;background:#f4f4f4;font-size:20px}
+.shorts-comments-list{flex:1;min-height:0;overflow-y:auto;padding:10px}
+.shorts-comment-form{padding:10px;border-top:1px solid var(--line);display:flex;gap:7px;align-items:flex-end;background:#fff}
+.shorts-comment-form textarea{flex:1;min-width:0;max-height:100px;min-height:42px;resize:vertical;padding:10px;border:1px solid #ddd;border-radius:10px}
+.shorts-comment-form button{flex:0 0 auto}
 .shorts-details{padding:10px 5px;max-width:430px;margin:auto}
 .admin-stats{grid-template-columns:repeat(3,minmax(0,1fr));margin:15px 0}
 .admin-stats .panel{max-width:none;padding:15px}
@@ -104,24 +124,36 @@ a{color:inherit;text-decoration:none}
 .profile-banner{height:150px;border-radius:10px;background:#eee center/cover}
 .language-panel{max-width:780px;margin:18px 0;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--soft)}
 .language-panel select{width:100%;padding:11px;border:1px solid #ddd;border-radius:9px;background:#fff}
-@media(max-width:1050px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.layout{grid-template-columns:185px 1fr}}
+
+@media(max-width:1050px){
+.grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.layout{grid-template-columns:185px 1fr}
+}
 @media(max-width:700px){
-.top{height:56px;padding:0 10px;gap:9px}.brand{font-size:17px}
-.search input{min-width:0;padding:9px 10px}.search button{padding:0 12px}
+.top{height:56px;padding:0 10px;gap:9px}
+.brand{font-size:17px}
+.search input{min-width:0;padding:9px 10px}
+.search button{padding:0 12px}
 .actions .desktop{display:none}
 .layout{display:block;padding:15px 12px 90px}
-.side{display:none}.grid{grid-template-columns:1fr;gap:22px}
+.side{display:none}
+.grid{grid-template-columns:1fr;gap:22px}
 .heading h1{font-size:22px}
 .mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:30;background:#fffffff2;border-top:1px solid var(--line);padding:7px 2px calc(7px + env(safe-area-inset-bottom));justify-content:space-around}
 .mobile-nav button{border:0;background:none;display:grid;justify-items:center;gap:2px;font-size:10px;color:#666;flex:1}
 .mobile-nav button b{font-size:18px}
 .mobile-nav button.active{color:var(--red)}
-.formbox,.panel{padding:15px}.banner{height:115px}
+.formbox,.panel{padding:15px}
+.banner{height:115px}
 .related-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-.shorts-view{gap:5px;padding:4px}
-.shorts-screen{width:calc(100vw - 95px);height:70vh}
+.shorts-view{gap:5px;padding:4px;min-height:0}
+.shorts-screen{width:min(calc(100vw - 105px),calc(70vh * 9 / 16));height:70vh;aspect-ratio:9/16}
 .shorts-rail{gap:14px;padding:10px 2px}
 .shorts-details{padding:8px}
+.shorts-comments-panel{right:50px;top:6px;bottom:6px;width:min(330px,calc(100vw - 115px))}
+.shorts-comment-form{padding:7px;gap:5px}
+.shorts-comment-form textarea{font-size:13px;padding:8px}
+.shorts-comment-form .btn{padding:8px}
 }
 </style>
 </head>
@@ -253,7 +285,6 @@ a{color:inherit;text-decoration:none}
 <div class="meta" id="watchMeta"></div>
 <p class="description" id="watchDescription"></p>
 <div class="hashtags" id="watchHashtags"></div>
-
 <div class="actionsrow">
 <button class="btn" id="likeBtn" onclick="toggleLike()">♡ Like</button>
 <span class="meta" id="likeCount"></span>
@@ -262,12 +293,10 @@ a{color:inherit;text-decoration:none}
 <button class="btn" id="downloadVideoBtn" onclick="downloadCurrentVideo()">⬇ Download</button>
 <button class="btn red" id="subscribeBtn" onclick="toggleSubscribe()">Subscribe</button>
 </div>
-
 <div class="actionsrow">
 <div class="creator" id="watchAvatar">B</div>
 <b id="watchChannelName">Creator</b>
 </div>
-
 <hr>
 <h3 id="commentsHeading">Comments</h3>
 <form id="commentForm">
@@ -275,7 +304,6 @@ a{color:inherit;text-decoration:none}
 <button class="btn red" style="margin-top:8px">Comment</button>
 </form>
 <div id="commentList"></div>
-
 <h3 class="related-title">Related Videos</h3>
 <div id="relatedVideos" class="related-grid"></div>
 </div>
@@ -284,6 +312,7 @@ a{color:inherit;text-decoration:none}
 <div id="shortViewer" class="hidden">
 <div class="shorts-view">
 <div class="shorts-screen"><video id="shortPlayer" controls playsinline preload="auto"></video></div>
+
 <div class="shorts-rail">
 <button class="rail-btn" onclick="toggleLike()"><strong id="shortLikeIcon">♡</strong><span id="shortLikeCount">Like</span></button>
 <button class="rail-btn" onclick="focusComments()"><strong>💬</strong><span>Comment</span></button>
@@ -291,19 +320,28 @@ a{color:inherit;text-decoration:none}
 <button class="rail-btn" id="shortDownloadBtn" onclick="downloadCurrentVideo()"><strong>⬇</strong><span>Download</span></button>
 <button class="rail-btn" id="shortSubscribeBtn" onclick="toggleSubscribe()"><strong>＋</strong><span id="shortSubscribeText">Subscribe</span></button>
 </div>
+
+<!-- Shorts comments open from the right-side Comment button -->
+<aside id="shortCommentsPanel" class="shorts-comments-panel hidden">
+ <div class="shorts-comments-head">
+  <b>Comments</b>
+  <button class="shorts-comments-close" type="button" onclick="closeShortComments()" aria-label="Close comments">✕</button>
+ </div>
+ <div id="shortCommentList" class="shorts-comments-list">
+  <p class="hint">Loading comments...</p>
+ </div>
+ <form id="shortCommentForm" class="shorts-comment-form">
+  <textarea id="shortCommentInput" maxlength="1000" placeholder="Write a comment..." required></textarea>
+  <button class="btn red" type="submit">Send</button>
+ </form>
+</aside>
 </div>
+
 <div class="shorts-details">
 <h3 id="shortTitle"></h3>
 <p id="shortDescription" class="description"></p>
 <div id="shortHashtags" class="hashtags"></div>
 <b id="shortChannelName"></b>
-<hr>
-<h3>Comments</h3>
-<form id="shortCommentForm">
-<textarea id="shortCommentInput" maxlength="1000" placeholder="Write a comment..." style="width:100%;min-height:60px;padding:10px;border:1px solid #ddd;border-radius:9px"></textarea>
-<button class="btn red" style="margin-top:8px">Comment</button>
-</form>
-<div id="shortCommentList"></div>
 <h3 class="related-title">Related Shorts</h3>
 <div id="shortRelated" class="related-grid"></div>
 </div>
@@ -403,7 +441,8 @@ function cardHTML(v){
  const p=profiles[v.owner_id]||{};
  const img=v.thumbnail_path?`<img loading="lazy" src="${publicUrl(v.thumbnail_path)}" alt="${esc(v.title)}">`:'<div class="fallback">▶</div>';
  const av=p.avatar_path?`<img src="${publicUrl(p.avatar_path,MEDIA_BUCKET)}">`:esc((p.channel_name||"B").slice(0,1).toUpperCase());
- return `<article class="card">
+ const cardClass=v.video_type==="short"?"card short-card":"card";
+ return `<article class="${cardClass}">
  <button class="thumb" onclick="watchVideo('${v.id}')">${img}</button>
  <div class="vrow"><button class="creator" onclick="openChannel('${v.owner_id}')">${av}</button>
  <div style="min-width:0"><p class="vtitle">${esc(v.title)}</p>
@@ -447,8 +486,7 @@ function searchHashtag(tag){
  renderFeed();
 }
 
-/* Playback helper: starts muted because browsers commonly block
-   autoplay when a video has sound. Viewer controls remain available. */
+/* Muted autoplay is used because browsers usually block autoplay with sound. */
 function startVideoPlayback(player,video){
  player.pause();
  player.onloadeddata=null;
@@ -472,26 +510,19 @@ function startVideoPlayback(player,video){
  const tryPlay=()=>{
   if(playAttempted||!player.isConnected||!player.src)return;
   if(player.readyState<2)return;
-
   playAttempted=true;
   const result=player.play();
-
   if(result&&typeof result.catch==="function"){
-   result.catch(error=>{
-    console.warn("Autoplay was blocked or failed:",error);
-   });
+   result.catch(error=>console.warn("Autoplay was blocked or failed:",error));
   }
  };
 
  player.onloadeddata=tryPlay;
  player.oncanplay=tryPlay;
  player.load();
-
  if(player.readyState>=2)tryPlay();
 }
 
-/* Updated viewer: show the correct player immediately.
-   Database requests for comments/subscriptions run in the background. */
 async function watchVideo(id){
  let v=videos.find(x=>x.id===id);
 
@@ -506,11 +537,10 @@ async function watchVideo(id){
 
  $("watchPlayer").pause();
  $("shortPlayer").pause();
+ closeShortComments();
 
  $("longViewer").classList.toggle("hidden",isShort);
  $("shortViewer").classList.toggle("hidden",!isShort);
-
- /* Open the modal before waiting for any database requests. */
  $("watchModal").classList.add("open");
 
  if(isShort){
@@ -560,15 +590,32 @@ function closeWatch(){
   p.removeAttribute("src");
   p.load();
  });
+ closeShortComments();
  $("watchModal").classList.remove("open");
  activeVideo=null;
 }
 
+/* Shorts comment panel controls */
 function focusComments(){
  if(!activeVideo)return;
- const target=activeVideo.video_type==="short"?$("shortCommentInput"):$("commentInput");
- target.focus();
- target.scrollIntoView({behavior:"smooth",block:"center"});
+
+ if(activeVideo.video_type==="short"){
+  openShortComments();
+ }else{
+  $("commentInput").focus();
+  $("commentInput").scrollIntoView({behavior:"smooth",block:"center"});
+ }
+}
+
+function openShortComments(){
+ if(!activeVideo||activeVideo.video_type!=="short")return;
+ $("shortCommentsPanel").classList.remove("hidden");
+ loadComments();
+ setTimeout(()=>$("shortCommentInput").focus(),100);
+}
+
+function closeShortComments(){
+ $("shortCommentsPanel").classList.add("hidden");
 }
 
 function renderRelatedVideos(){
@@ -697,6 +744,7 @@ async function toggleSubscribe(){
  }
 }
 
+/* Load comments and show the real commenter profile photo and channel name. */
 async function loadComments(){
  if(!activeVideo)return;
 
@@ -706,9 +754,13 @@ async function loadComments(){
 
  box.innerHTML="Loading...";
 
- const {data,error}=await sb.from("video_comments").select("id,user_id,body,created_at").eq("video_id",videoId).is("parent_id",null).order("created_at",{ascending:false}).limit(100);
+ const {data,error}=await sb.from("video_comments")
+  .select("id,user_id,body,created_at")
+  .eq("video_id",videoId)
+  .is("parent_id",null)
+  .order("created_at",{ascending:false})
+  .limit(100);
 
- /* Avoid showing old comments if another video was opened meanwhile. */
  if(!activeVideo||activeVideo.id!==videoId)return;
 
  if(error){
@@ -721,7 +773,21 @@ async function loadComments(){
 
  if(!activeVideo||activeVideo.id!==videoId)return;
 
- box.innerHTML=(data||[]).map(c=>`<div class="comment"><b>${esc(profiles[c.user_id]?.channel_name||"User")}</b><small> · ${new Date(c.created_at).toLocaleDateString()}</small><div>${esc(c.body)}</div></div>`).join("")||'<p class="hint">No comments yet.</p>';
+ box.innerHTML=(data||[]).map(c=>{
+  const p=profiles[c.user_id]||{};
+  const name=p.channel_name||"User";
+  const avatar=p.avatar_path
+   ?`<img src="${publicUrl(p.avatar_path,MEDIA_BUCKET)}" alt="">`
+   :esc(name.slice(0,1).toUpperCase());
+
+  return `<div class="comment">
+   <div class="comment-user">
+    <span class="comment-avatar">${avatar}</span>
+    <div><b>${esc(name)}</b><br><small>${new Date(c.created_at).toLocaleString()}</small></div>
+   </div>
+   <div>${esc(c.body)}</div>
+  </div>`;
+ }).join("")||'<p class="hint">No comments yet. Be the first to comment!</p>';
 }
 
 async function submitComment(e,isShort){
@@ -734,15 +800,25 @@ async function submitComment(e,isShort){
  if(!content||!activeVideo)return;
 
  const videoId=activeVideo.id;
- const {error}=await sb.from("video_comments").insert({video_id:videoId,user_id:currentUser.id,body:content});
+ const submitBtn=e.submitter;
+ if(submitBtn)submitBtn.disabled=true;
 
- if(error){
+ try{
+  const {error}=await sb.from("video_comments").insert({
+   video_id:videoId,
+   user_id:currentUser.id,
+   body:content
+  });
+
+  if(error)throw error;
+
+  input.value="";
+  if(activeVideo?.id===videoId)await loadComments();
+ }catch(error){
   alert("Comment failed: "+error.message);
-  return;
+ }finally{
+  if(submitBtn)submitBtn.disabled=false;
  }
-
- input.value="";
- if(activeVideo?.id===videoId)await loadComments();
 }
 
 $("commentForm").addEventListener("submit",e=>submitComment(e,false));
@@ -1135,7 +1211,8 @@ init().then(()=>{
  "Save profile":"প্রোফাইল সেভ করুন","Publish":"প্রকাশ করুন","Hide":"লুকান","Delete":"মুছুন",
  "Manage videos":"ভিডিও ম্যানেজ","Manage comments":"কমেন্ট ম্যানেজ",
  "System info":"সিস্টেম তথ্য","No related videos yet.":"এখনো সম্পর্কিত ভিডিও নেই।",
- "No related Shorts yet.":"এখনো সম্পর্কিত Shorts নেই।"
+ "No related Shorts yet.":"এখনো সম্পর্কিত Shorts নেই।",
+ "Send":"পাঠান","Write a comment...":"মন্তব্য লিখুন...","No comments yet. Be the first to comment!":"এখনো কোনো মন্তব্য নেই। প্রথম মন্তব্য করুন!"
  };
 
  const reverse=Object.fromEntries(Object.entries(dictionary).map(([a,b])=>[b,a]));
@@ -1165,7 +1242,6 @@ init().then(()=>{
   }
 
   if(node.nodeType!==Node.ELEMENT_NODE||node.id==="bdLanguageSettings")return;
-
   [...node.childNodes].forEach(n=>translate(n,lang));
  }
 

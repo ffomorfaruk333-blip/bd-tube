@@ -1,13 +1,13 @@
 
-const CACHE_NAME = 'bd-tube-shell-v4';
+const CACHE_NAME = 'bd-tube-shell-v5';
 
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
   './offline.html',
-  './icons/icon-192%284%29.png',
-  './icons/icon-512%284%29.png'
+  './icon-192%284%29.png',
+  './icon-512%284%29.png'
 ];
 
 // INSTALL

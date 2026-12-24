@@ -1,20 +1,21 @@
 
-const CACHE_NAME = 'bd-tube-shell-v3';
+const CACHE_NAME = 'bd-tube-shell-v4';
 
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
   './offline.html',
-  './icons/icon-192.png',
-  './icons/icon-512.png'
+  './icons/icon-192%284%29.png',
+  './icons/icon-512%284%29.png'
 ];
 
 // INSTALL
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(APP_SHELL))
+    caches.open(CACHE_NAME).then(cache =>
+      cache.addAll(APP_SHELL)
+    )
   );
 
   self.skipWaiting();
@@ -43,7 +44,6 @@ self.addEventListener('fetch', event => {
 
   const url = new URL(request.url);
 
-  // Only cache same-origin files
   if (url.origin !== self.location.origin) return;
 
   event.respondWith(

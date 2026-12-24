@@ -1,5 +1,5 @@
 
-const CACHE_NAME = 'bd-tube-shell-v2';
+const CACHE_NAME = 'bd-tube-shell-v3';
 
 const APP_SHELL = [
   './',
@@ -10,51 +10,72 @@ const APP_SHELL = [
   './icons/icon-512.png'
 ];
 
-// Install
+// INSTALL
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL))
+    caches.open(CACHE_NAME)
+      .then(cache => cache.addAll(APP_SHELL))
   );
+
   self.skipWaiting();
 });
 
-// Activate
+// ACTIVATE
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(keys =>
       Promise.all(
-        keys.filter(key => key !== CACHE_NAME)
+        keys
+          .filter(key => key !== CACHE_NAME)
           .map(key => caches.delete(key))
       )
     )
   );
+
   self.clients.claim();
 });
 
-// Offline cache
+// FETCH + OFFLINE SUPPORT
 self.addEventListener('fetch', event => {
-  if (event.request.method !== 'GET') return;
+  const request = event.request;
 
-  const url = new URL(event.request.url);
+  if (request.method !== 'GET') return;
+
+  const url = new URL(request.url);
+
+  // Only cache same-origin files
   if (url.origin !== self.location.origin) return;
 
   event.respondWith(
-    fetch(event.request)
+    fetch(request)
       .then(response => {
-        if (response.ok) {
+        if (response && response.ok) {
           const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache =>
-            cache.put(event.request, copy)
-          );
+
+          caches.open(CACHE_NAME).then(cache => {
+            cache.put(request, copy);
+          });
         }
+
         return response;
       })
       .catch(async () => {
-        const cached = await caches.match(event.request);
+        const cached = await caches.match(request);
+
         if (cached) return cached;
 
-        if (event.request.mode === 'navigate') {
-          return caches.match('./offline.html');
+        if (request.mode === 'navigate') {
+          return (
+            await caches.match('./offline.html')
+          ) || new Response(
+            'You are offline. Please check your internet connection.',
+            {
+              status: 503,
+              headers: {
+                'Content-Type': 'text/plain'
+              }
+            }
+          );
         }
 
         return new Response('Offline', {
@@ -65,34 +86,45 @@ self.addEventListener('fetch', event => {
   );
 });
 
-// Background Sync
+// BACKGROUND SYNC
 self.addEventListener('sync', event => {
   if (event.tag === 'bdtube-background-sync') {
     event.waitUntil(
-      self.clients.matchAll({ type: 'window', includeUncontrolled: true })
-        .then(clients => {
-          clients.forEach(client => {
-            client.postMessage({
-              type: 'BDTUBE_BACKGROUND_SYNC'
-            });
+      self.clients.matchAll({
+        type: 'window',
+        includeUncontrolled: true
+      }).then(clients => {
+        clients.forEach(client => {
+          client.postMessage({
+            type: 'BDTUBE_BACKGROUND_SYNC'
           });
-        })
+        });
+      })
     );
   }
 });
 
-// Periodic Background Sync
+// PERIODIC BACKGROUND SYNC
 self.addEventListener('periodicsync', event => {
   if (event.tag === 'bdtube-periodic-sync') {
     event.waitUntil(
-      self.clients.matchAll({ type: 'window', includeUncontrolled: true })
-        .then(clients => {
-          clients.forEach(client => {
-            client.postMessage({
-              type: 'BDTUBE_PERIODIC_SYNC'
-            });
+      self.clients.matchAll({
+        type: 'window',
+        includeUncontrolled: true
+      }).then(clients => {
+        clients.forEach(client => {
+          client.postMessage({
+            type: 'BDTUBE_PERIODIC_SYNC'
           });
-        })
+        });
+      })
     );
+  }
+});
+
+// SERVICE WORKER MESSAGE
+self.addEventListener('message', event => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
   }
 });

@@ -242,13 +242,12 @@ a{color:inherit;text-decoration:none}
 </div>
 </div>
 
-<!-- Video viewer: Long video details below; Shorts action rail on right -->
 <div class="modal" id="watchModal">
 <div class="modalbox">
 <div class="modalhead"><b>BD Tube</b><button class="btn" onclick="closeWatch()">✕</button></div>
 
 <div id="longViewer">
-<video id="watchPlayer" class="player" controls playsinline></video>
+<video id="watchPlayer" class="player" controls playsinline preload="auto"></video>
 <div class="watchinfo">
 <h2 id="watchTitle"></h2>
 <div class="meta" id="watchMeta"></div>
@@ -284,7 +283,7 @@ a{color:inherit;text-decoration:none}
 
 <div id="shortViewer" class="hidden">
 <div class="shorts-view">
-<div class="shorts-screen"><video id="shortPlayer" controls playsinline></video></div>
+<div class="shorts-screen"><video id="shortPlayer" controls playsinline preload="auto"></video></div>
 <div class="shorts-rail">
 <button class="rail-btn" onclick="toggleLike()"><strong id="shortLikeIcon">♡</strong><span id="shortLikeCount">Like</span></button>
 <button class="rail-btn" onclick="focusComments()"><strong>💬</strong><span>Comment</span></button>
@@ -327,6 +326,7 @@ let currentUser=null,videos=[],profiles={},categoryFilter="All",activeVideo=null
 let likedVideoIds=new Set(),likeCounts={},subscribed=false,authMode="login",channelProfile=null;
 
 function say(el,msg,type=""){el.textContent=msg;el.className="status "+type}
+
 function go(id){
  document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id===id));
  document.querySelectorAll("[data-page]").forEach(x=>x.classList.toggle("active",x.dataset.page===id));
@@ -335,13 +335,16 @@ function go(id){
  if(id==="admin")loadAdmin();
  window.scrollTo(0,0);
 }
+
 function chooseCategory(c){
  categoryFilter=c;
  document.querySelectorAll("[data-cat]").forEach(x=>x.classList.toggle("active",x.dataset.cat===c));
  go("home");renderFeed();
 }
+
 function openAuth(){$("authModal").classList.add("open")}
 function closeAuth(){$("authModal").classList.remove("open")}
+
 function toggleAuthMode(){
  authMode=authMode==="login"?"signup":"login";
  $("authTitle").textContent=authMode==="login"?"Login":"Create account";
@@ -349,6 +352,7 @@ function toggleAuthMode(){
  $("nameField").classList.toggle("hidden",authMode==="login");
  $("authSwitch").innerHTML=authMode==="login"?'New? <a href="#" onclick="toggleAuthMode();return false">Create account</a>':'Already registered? <a href="#" onclick="toggleAuthMode();return false">Login</a>';
 }
+
 function updateUser(){
  const n=currentUser?.user_metadata?.channel_name||currentUser?.email||"";
  $("userAvatar").innerHTML=currentUser?(profiles[currentUser.id]?.avatar_path?`<img src="${publicUrl(profiles[currentUser.id].avatar_path,MEDIA_BUCKET)}">`:esc(n.slice(0,1).toUpperCase())):"?";
@@ -363,11 +367,15 @@ async function init(){
   if(error)throw error;
   currentUser=data.session?.user||null;
   await loadVideos();updateUser();
- }catch(e){$("videoGrid").innerHTML=`<div class="empty">${esc(e.message)}</div>`}
+ }catch(e){
+  $("videoGrid").innerHTML=`<div class="empty">${esc(e.message)}</div>`;
+ }
  sb.auth.onAuthStateChange((_e,s)=>{
   setTimeout(async()=>{
-   currentUser=s?.user||null;updateUser();await loadVideos();
-   if(activeVideo)await loadSubscribeState();
+   currentUser=s?.user||null;
+   updateUser();
+   await loadVideos();
+   if(activeVideo)loadSubscribeState();
    if($("profile").classList.contains("active"))renderProfile();
   },0);
  });
@@ -378,13 +386,19 @@ async function loadVideos(){
  if(error){$("videoGrid").innerHTML=`<div class="empty">${esc(error.message)}</div>`;return}
  videos=data||[];
  await loadProfiles(videos.map(v=>v.owner_id));
- await loadLikeData();renderFeed();renderShorts();updateUser();
+ await loadLikeData();
+ renderFeed();
+ renderShorts();
+ updateUser();
 }
+
 async function loadProfiles(ids){
- const u=[...new Set(ids.filter(Boolean))];if(!u.length)return;
+ const u=[...new Set(ids.filter(Boolean))];
+ if(!u.length)return;
  const {data}=await sb.from("channel_profiles").select("user_id,channel_name,bio,avatar_path,banner_path").in("user_id",u);
  (data||[]).forEach(p=>profiles[p.user_id]=p);
 }
+
 function cardHTML(v){
  const p=profiles[v.owner_id]||{};
  const img=v.thumbnail_path?`<img loading="lazy" src="${publicUrl(v.thumbnail_path)}" alt="${esc(v.title)}">`:'<div class="fallback">▶</div>';
@@ -397,19 +411,23 @@ function cardHTML(v){
  <div class="meta">${esc(v.category||"Other")} · ${new Date(v.created_at).toLocaleDateString()}</div>
  </div></div></article>`;
 }
+
 function renderFeed(){
  const q=$("search").value.trim().toLowerCase();
  const list=videos.filter(v=>(v.video_type||"long")==="long"&&(categoryFilter==="All"||v.category===categoryFilter)&&(`${v.title} ${v.description||""} ${v.category||""} ${profiles[v.owner_id]?.channel_name||""}`).toLowerCase().includes(q));
  $("feedCount").textContent=list.length+" videos";
  $("videoGrid").innerHTML=list.length?list.map(cardHTML).join(""):'<div class="empty"><b>No videos found</b>Try another search.</div>';
 }
+
 function renderShorts(){
  const a=videos.filter(v=>v.video_type==="short");
  $("shortsGrid").innerHTML=a.length?a.map(cardHTML).join(""):'<div class="empty"><b>No Shorts yet</b>Publish Shorts from Upload.</div>';
 }
 
 async function loadLikeData(){
- likedVideoIds=new Set();likeCounts={};if(!videos.length)return;
+ likedVideoIds=new Set();
+ likeCounts={};
+ if(!videos.length)return;
  const {data,error}=await sb.from("video_likes").select("video_id,user_id").in("video_id",videos.map(v=>v.id));
  if(error)return;
  (data||[]).forEach(x=>{
@@ -417,66 +435,154 @@ async function loadLikeData(){
   if(currentUser?.id===x.user_id)likedVideoIds.add(x.video_id);
  });
 }
+
 function extractHashtags(text){
  const tags=[...new Set((text||"").match(/#[\p{L}\p{N}_]+/gu)||[])];
  return tags.map(t=>`<a href="#" onclick="searchHashtag('${esc(t.slice(1))}');return false">${esc(t)}</a>`).join("");
 }
-function searchHashtag(tag){$("search").value=tag;go("home");renderFeed()}
 
+function searchHashtag(tag){
+ $("search").value=tag;
+ go("home");
+ renderFeed();
+}
+
+/* Playback helper: starts muted because browsers commonly block
+   autoplay when a video has sound. Viewer controls remain available. */
+function startVideoPlayback(player,video){
+ player.pause();
+ player.onloadeddata=null;
+ player.oncanplay=null;
+ player.removeAttribute("src");
+ player.removeAttribute("poster");
+
+ player.controls=true;
+ player.autoplay=true;
+ player.playsInline=true;
+ player.muted=true;
+ player.preload="auto";
+ player.setAttribute("muted","");
+ player.setAttribute("playsinline","");
+
+ player.src=publicUrl(video.video_path);
+ if(video.thumbnail_path)player.poster=publicUrl(video.thumbnail_path);
+
+ let playAttempted=false;
+
+ const tryPlay=()=>{
+  if(playAttempted||!player.isConnected||!player.src)return;
+  if(player.readyState<2)return;
+
+  playAttempted=true;
+  const result=player.play();
+
+  if(result&&typeof result.catch==="function"){
+   result.catch(error=>{
+    console.warn("Autoplay was blocked or failed:",error);
+   });
+  }
+ };
+
+ player.onloadeddata=tryPlay;
+ player.oncanplay=tryPlay;
+ player.load();
+
+ if(player.readyState>=2)tryPlay();
+}
+
+/* Updated viewer: show the correct player immediately.
+   Database requests for comments/subscriptions run in the background. */
 async function watchVideo(id){
  let v=videos.find(x=>x.id===id);
+
  if(!v){
   const {data,error}=await sb.from("videos").select("*").eq("id",id).eq("status","published").maybeSingle();
-  if(error||!data){alert("Video not found.");return}v=data;
+  if(error||!data){alert("Video not found.");return}
+  v=data;
  }
+
  activeVideo=v;
  const isShort=v.video_type==="short";
+
+ $("watchPlayer").pause();
+ $("shortPlayer").pause();
+
  $("longViewer").classList.toggle("hidden",isShort);
  $("shortViewer").classList.toggle("hidden",!isShort);
 
+ /* Open the modal before waiting for any database requests. */
+ $("watchModal").classList.add("open");
+
  if(isShort){
-  $("shortPlayer").src=publicUrl(v.video_path);
   $("shortTitle").textContent=v.title;
   $("shortDescription").textContent=v.description||"";
   $("shortHashtags").innerHTML=extractHashtags(v.description);
   $("shortChannelName").textContent=profiles[v.owner_id]?.channel_name||"BD Tube Creator";
-  $("shortDownloadBtn").classList.toggle("hidden",!(v.allow_download||currentUser?.id===v.owner_id||isAdmin()));
+
+  $("shortDownloadBtn").classList.toggle(
+   "hidden",
+   !(v.allow_download||currentUser?.id===v.owner_id||isAdmin())
+  );
+
+  startVideoPlayback($("shortPlayer"),v);
  }else{
-  $("watchPlayer").src=publicUrl(v.video_path);
   $("watchTitle").textContent=v.title;
   $("watchMeta").textContent=`${v.category||"Other"} · ${new Date(v.created_at).toLocaleString()}`;
   $("watchDescription").textContent=v.description||"";
   $("watchHashtags").innerHTML=extractHashtags(v.description);
-  $("downloadVideoBtn").classList.toggle("hidden",!(v.allow_download||currentUser?.id===v.owner_id||isAdmin()));
+
+  $("downloadVideoBtn").classList.toggle(
+   "hidden",
+   !(v.allow_download||currentUser?.id===v.owner_id||isAdmin())
+  );
+
   const p=profiles[v.owner_id]||{};
   $("watchChannelName").textContent=p.channel_name||"BD Tube Creator";
-  $("watchAvatar").innerHTML=p.avatar_path?`<img src="${publicUrl(p.avatar_path,MEDIA_BUCKET)}">`:esc((p.channel_name||"B")[0]);
+  $("watchAvatar").innerHTML=p.avatar_path
+   ?`<img src="${publicUrl(p.avatar_path,MEDIA_BUCKET)}">`
+   :esc((p.channel_name||"B")[0]);
+
+  startVideoPlayback($("watchPlayer"),v);
  }
- await loadSubscribeState();
+
  updateLikeButton();
- await loadComments();
+ loadSubscribeState();
+ loadComments();
  renderRelatedVideos();
- $("watchModal").classList.add("open");
 }
+
 function closeWatch(){
- ["watchPlayer","shortPlayer"].forEach(id=>{$(id).pause();$(id).removeAttribute("src");$(id).load()});
- $("watchModal").classList.remove("open");activeVideo=null;
+ ["watchPlayer","shortPlayer"].forEach(id=>{
+  const p=$(id);
+  p.pause();
+  p.onloadeddata=null;
+  p.oncanplay=null;
+  p.removeAttribute("src");
+  p.load();
+ });
+ $("watchModal").classList.remove("open");
+ activeVideo=null;
 }
+
 function focusComments(){
  if(!activeVideo)return;
  const target=activeVideo.video_type==="short"?$("shortCommentInput"):$("commentInput");
- target.focus();target.scrollIntoView({behavior:"smooth",block:"center"});
+ target.focus();
+ target.scrollIntoView({behavior:"smooth",block:"center"});
 }
+
 function renderRelatedVideos(){
  if(!activeVideo)return;
  const short=activeVideo.video_type==="short";
  const target=$(short?"shortRelated":"relatedVideos");
  const related=videos.filter(v=>v.id!==activeVideo.id&&(short?v.video_type==="short":(v.video_type||"long")==="long")&&(v.category===activeVideo.category||!activeVideo.category)).slice(0,6);
+
  target.innerHTML=related.map(v=>{
   const image=v.thumbnail_path?`<img src="${publicUrl(v.thumbnail_path)}">`:'<div class="fallback">▶</div>';
   return `<button class="related-card" onclick="watchVideo('${v.id}')">${image}<b>${esc(v.title)}</b></button>`;
  }).join("")||'<div class="empty">No related videos yet.</div>';
 }
+
 function updateLikeButton(){
  if(!activeVideo)return;
  const liked=likedVideoIds.has(activeVideo.id);
@@ -486,59 +592,97 @@ function updateLikeButton(){
  $("shortLikeIcon").textContent=liked?"♥":"♡";
  $("shortLikeCount").textContent=(likeCounts[activeVideo.id]||0)+" Likes";
 }
+
 async function toggleLike(){
  if(!currentUser){openAuth();return}
  if(!activeVideo)return;
  const id=activeVideo.id,liked=likedVideoIds.has(id);
  $("likeBtn").disabled=true;
+
  try{
   if(liked){
    const r=await sb.from("video_likes").delete().eq("video_id",id).eq("user_id",currentUser.id);
    if(r.error)throw r.error;
-   likedVideoIds.delete(id);likeCounts[id]=Math.max(0,(likeCounts[id]||1)-1);
+   likedVideoIds.delete(id);
+   likeCounts[id]=Math.max(0,(likeCounts[id]||1)-1);
   }else{
    const r=await sb.from("video_likes").insert({video_id:id,user_id:currentUser.id});
    if(r.error&&r.error.code!=="23505")throw r.error;
-   if(!r.error){likedVideoIds.add(id);likeCounts[id]=(likeCounts[id]||0)+1}
+   if(!r.error){
+    likedVideoIds.add(id);
+    likeCounts[id]=(likeCounts[id]||0)+1;
+   }
   }
   updateLikeButton();
- }catch(e){alert("Like failed: "+e.message)}
- finally{$("likeBtn").disabled=false}
+ }catch(e){
+  alert("Like failed: "+e.message);
+ }finally{
+  $("likeBtn").disabled=false;
+ }
 }
+
 async function downloadCurrentVideo(){
  if(!activeVideo)return;
- if(!(activeVideo.allow_download||currentUser?.id===activeVideo.owner_id||isAdmin())){alert("The creator has not allowed downloads.");return}
+ if(!(activeVideo.allow_download||currentUser?.id===activeVideo.owner_id||isAdmin())){
+  alert("The creator has not allowed downloads.");
+  return;
+ }
  const safe=(activeVideo.title||"BD-Tube-video").replace(/[^a-zA-Z0-9._-]/g,"_").slice(0,80)+".mp4";
  const url=sb.storage.from(VIDEO_BUCKET).getPublicUrl(activeVideo.video_path,{download:safe}).data.publicUrl;
- const a=document.createElement("a");a.href=url;a.download=safe;a.rel="noopener";document.body.appendChild(a);a.click();a.remove();
+ const a=document.createElement("a");
+ a.href=url;
+ a.download=safe;
+ a.rel="noopener";
+ document.body.appendChild(a);
+ a.click();
+ a.remove();
 }
+
 async function shareCurrentVideo(){
  if(!activeVideo)return;
  const url=location.href.split("#")[0]+"#video="+activeVideo.id;
  try{
   if(navigator.share)await navigator.share({title:activeVideo.title,url});
-  else{await navigator.clipboard.writeText(url);alert("Link copied")}
- }catch(e){if(e.name!=="AbortError")alert("Could not share")}
+  else{
+   await navigator.clipboard.writeText(url);
+   alert("Link copied");
+  }
+ }catch(e){
+  if(e.name!=="AbortError")alert("Could not share");
+ }
 }
+
 async function loadSubscribeState(){
  subscribed=false;
  const btn=$("subscribeBtn"),shortBtn=$("shortSubscribeBtn");
  if(!activeVideo)return;
+
  let errorFound=false;
+
  if(currentUser){
   const {data,error}=await sb.from("channel_subscriptions").select("channel_id").eq("channel_id",activeVideo.owner_id).eq("subscriber_id",currentUser.id).maybeSingle();
-  if(error){console.error(error);errorFound=true}else subscribed=!!data;
+  if(error){
+   console.error(error);
+   errorFound=true;
+  }else subscribed=!!data;
  }
+
  btn.textContent=subscribed?"Unsubscribe":"Subscribe";
  btn.classList.toggle("red",!subscribed);
  btn.disabled=errorFound||!!currentUser&&currentUser.id===activeVideo.owner_id;
+
  $("shortSubscribeText").textContent=subscribed?"Unsubscribe":"Subscribe";
  shortBtn.disabled=errorFound||!!currentUser&&currentUser.id===activeVideo.owner_id;
 }
+
 async function toggleSubscribe(){
  if(!currentUser){openAuth();return}
  if(!activeVideo)return;
- if(currentUser.id===activeVideo.owner_id){alert("You cannot subscribe to your own channel.");return}
+ if(currentUser.id===activeVideo.owner_id){
+  alert("You cannot subscribe to your own channel.");
+  return;
+ }
+
  try{
   if(subscribed){
    const {error}=await sb.from("channel_subscriptions").delete().eq("channel_id",activeVideo.owner_id).eq("subscriber_id",currentUser.id);
@@ -548,38 +692,89 @@ async function toggleSubscribe(){
    if(error&&error.code!=="23505")throw error;
   }
   await loadSubscribeState();
- }catch(e){alert("Subscribe update failed: "+e.message)}
+ }catch(e){
+  alert("Subscribe update failed: "+e.message);
+ }
 }
 
 async function loadComments(){
+ if(!activeVideo)return;
+
+ const videoId=activeVideo.id;
  const short=activeVideo.video_type==="short";
  const box=$(short?"shortCommentList":"commentList");
+
  box.innerHTML="Loading...";
- const {data,error}=await sb.from("video_comments").select("id,user_id,body,created_at").eq("video_id",activeVideo.id).is("parent_id",null).order("created_at",{ascending:false}).limit(100);
- if(error){box.innerHTML=`<p class="hint">${esc(error.message)}</p>`;return}
- const ids=[...new Set((data||[]).map(x=>x.user_id))];await loadProfiles(ids);
+
+ const {data,error}=await sb.from("video_comments").select("id,user_id,body,created_at").eq("video_id",videoId).is("parent_id",null).order("created_at",{ascending:false}).limit(100);
+
+ /* Avoid showing old comments if another video was opened meanwhile. */
+ if(!activeVideo||activeVideo.id!==videoId)return;
+
+ if(error){
+  box.innerHTML=`<p class="hint">${esc(error.message)}</p>`;
+  return;
+ }
+
+ const ids=[...new Set((data||[]).map(x=>x.user_id))];
+ await loadProfiles(ids);
+
+ if(!activeVideo||activeVideo.id!==videoId)return;
+
  box.innerHTML=(data||[]).map(c=>`<div class="comment"><b>${esc(profiles[c.user_id]?.channel_name||"User")}</b><small> · ${new Date(c.created_at).toLocaleDateString()}</small><div>${esc(c.body)}</div></div>`).join("")||'<p class="hint">No comments yet.</p>';
 }
+
 async function submitComment(e,isShort){
  e.preventDefault();
  if(!currentUser){openAuth();return}
- const input=$(isShort?"shortCommentInput":"commentInput"),content=input.value.trim();
+
+ const input=$(isShort?"shortCommentInput":"commentInput");
+ const content=input.value.trim();
+
  if(!content||!activeVideo)return;
- const {error}=await sb.from("video_comments").insert({video_id:activeVideo.id,user_id:currentUser.id,body:content});
- if(error){alert("Comment failed: "+error.message);return}
- input.value="";await loadComments();
+
+ const videoId=activeVideo.id;
+ const {error}=await sb.from("video_comments").insert({video_id:videoId,user_id:currentUser.id,body:content});
+
+ if(error){
+  alert("Comment failed: "+error.message);
+  return;
+ }
+
+ input.value="";
+ if(activeVideo?.id===videoId)await loadComments();
 }
+
 $("commentForm").addEventListener("submit",e=>submitComment(e,false));
 $("shortCommentForm").addEventListener("submit",e=>submitComment(e,true));
 
 async function renderProfile(){
  const box=$("profilePanel");
- if(!currentUser){box.innerHTML='Please <button class="btn red" onclick="openAuth()">Login</button>.';$("myVideos").innerHTML="";return}
+
+ if(!currentUser){
+  box.innerHTML='Please <button class="btn red" onclick="openAuth()">Login</button>.';
+  $("myVideos").innerHTML="";
+  return;
+ }
+
  const {data,error}=await sb.from("channel_profiles").select("*").eq("user_id",currentUser.id).maybeSingle();
- if(error){box.textContent=error.message;return}
- channelProfile=data||{user_id:currentUser.id,channel_name:currentUser.user_metadata?.channel_name||currentUser.email.split("@")[0],bio:"",avatar_path:null,banner_path:null};
+
+ if(error){
+  box.textContent=error.message;
+  return;
+ }
+
+ channelProfile=data||{
+  user_id:currentUser.id,
+  channel_name:currentUser.user_metadata?.channel_name||currentUser.email.split("@")[0],
+  bio:"",
+  avatar_path:null,
+  banner_path:null
+ };
+
  const av=channelProfile.avatar_path?publicUrl(channelProfile.avatar_path,MEDIA_BUCKET):"";
  const bn=channelProfile.banner_path?publicUrl(channelProfile.banner_path,MEDIA_BUCKET):"";
+
  box.innerHTML=`<div class="profile-banner" style="${bn?`background-image:url('${bn}')`:""}"></div>
  <div class="channel-head"><img class="channel-pic" src="${av||"https://placehold.co/100?text=BD"}"><div><b>${esc(channelProfile.channel_name)}</b><div class="meta">${esc(currentUser.email)}</div></div></div>
  <form id="profileForm">
@@ -589,145 +784,336 @@ async function renderProfile(){
  <label class="field"><span>Channel banner</span><input id="bannerFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
  <button class="btn red">Save profile</button><div id="profileStatus" class="status"></div></form>
  ${isAdmin()?'<p><button class="btn red" onclick="go(&quot;admin&quot;)">Admin Panel</button></p>':""}`;
+
  $("profileForm").addEventListener("submit",saveProfile);
+
  const {data:mine,error:me}=await sb.from("videos").select("*").eq("owner_id",currentUser.id).order("created_at",{ascending:false});
  $("myVideos").innerHTML=me?esc(me.message):(mine||[]).map(cardHTML).join("")||'<div class="empty">No videos uploaded yet.</div>';
 }
+
 async function saveProfile(e){
- e.preventDefault();const out=$("profileStatus");say(out,"Saving...");
+ e.preventDefault();
+ const out=$("profileStatus");
+ say(out,"Saving...");
+
  try{
   let avatar_path=channelProfile.avatar_path,banner_path=channelProfile.banner_path;
+
   for(const [id,key] of [["avatarFile","avatar_path"],["bannerFile","banner_path"]]){
-   const f=$(id).files[0];if(!f)continue;
+   const f=$(id).files[0];
+   if(!f)continue;
+
    if(f.size>8*1024*1024)throw Error("Image must be smaller than 8 MB");
    if(!["image/jpeg","image/png","image/webp"].includes(f.type))throw Error("Use JPG, PNG or WEBP");
+
    const ext=f.type==="image/png"?"png":f.type==="image/webp"?"webp":"jpg";
    const path=`${currentUser.id}/${key}-${Date.now()}.${ext}`;
    const up=await sb.storage.from(MEDIA_BUCKET).upload(path,f,{contentType:f.type,upsert:false});
+
    if(up.error)throw up.error;
-   if(key==="avatar_path")avatar_path=path;else banner_path=path;
+   if(key==="avatar_path")avatar_path=path;
+   else banner_path=path;
   }
-  const row={user_id:currentUser.id,channel_name:$("channelName").value.trim(),bio:$("channelBio").value.trim(),avatar_path,banner_path};
+
+  const row={
+   user_id:currentUser.id,
+   channel_name:$("channelName").value.trim(),
+   bio:$("channelBio").value.trim(),
+   avatar_path,
+   banner_path
+  };
+
   const {error}=await sb.from("channel_profiles").upsert(row,{onConflict:"user_id"});
   if(error)throw error;
-  channelProfile=row;profiles[currentUser.id]=row;say(out,"Profile saved","ok");await renderProfile();
- }catch(e){say(out,e.message,"error")}
+
+  channelProfile=row;
+  profiles[currentUser.id]=row;
+  say(out,"Profile saved","ok");
+  await renderProfile();
+ }catch(e){
+  say(out,e.message,"error");
+ }
 }
+
 async function openChannel(uid){
- go("channel");$("publicChannel").innerHTML='<div class="panel">Loading...</div>';
+ go("channel");
+ $("publicChannel").innerHTML='<div class="panel">Loading...</div>';
+
  const {data:p}=await sb.from("channel_profiles").select("*").eq("user_id",uid).maybeSingle();
  const cp=p||{channel_name:"BD Tube Creator"};
+
  const {data:vs,error}=await sb.from("videos").select("*").eq("owner_id",uid).eq("status","published").order("created_at",{ascending:false});
- if(error){$("publicChannel").textContent=error.message;return}
+
+ if(error){
+  $("publicChannel").textContent=error.message;
+  return;
+ }
+
  await loadProfiles([uid]);
- const bn=cp.banner_path?publicUrl(cp.banner_path,MEDIA_BUCKET):"",av=cp.avatar_path?publicUrl(cp.avatar_path,MEDIA_BUCKET):"";
+
+ const bn=cp.banner_path?publicUrl(cp.banner_path,MEDIA_BUCKET):"";
+ const av=cp.avatar_path?publicUrl(cp.avatar_path,MEDIA_BUCKET):"";
+
  $("publicChannel").innerHTML=`<div class="panel"><div class="banner" style="${bn?`background-image:url('${bn}')`:""}"></div><div class="channel-head"><img class="channel-pic" src="${av||"https://placehold.co/100?text=BD"}"><div><b>${esc(cp.channel_name)}</b><div class="meta">${vs.length} videos</div></div></div><p>${esc(cp.bio||"")}</p></div>`;
  $("channelVideos").innerHTML=vs.map(cardHTML).join("")||'<div class="empty">No videos in this channel.</div>';
 }
+
 async function loadSubscriptions(){
  const box=$("subscriptionFeed");
- if(!currentUser){box.innerHTML='<div class="empty">Login to view subscriptions.</div>';return}
+
+ if(!currentUser){
+  box.innerHTML='<div class="empty">Login to view subscriptions.</div>';
+  return;
+ }
+
  const {data,error}=await sb.from("channel_subscriptions").select("channel_id").eq("subscriber_id",currentUser.id);
- if(error){box.innerHTML=esc(error.message);return}
+
+ if(error){
+  box.innerHTML=esc(error.message);
+  return;
+ }
+
  const ids=(data||[]).map(x=>x.channel_id);
- if(!ids.length){box.innerHTML='<div class="empty">You have not subscribed to any channels.</div>';return}
+
+ if(!ids.length){
+  box.innerHTML='<div class="empty">You have not subscribed to any channels.</div>';
+  return;
+ }
+
  const {data:feed,error:er}=await sb.from("videos").select("*").in("owner_id",ids).eq("status","published").order("created_at",{ascending:false});
+
  box.innerHTML=er?esc(er.message):(feed||[]).map(cardHTML).join("")||'<div class="empty">No new videos.</div>';
 }
+
 function showAdminTab(tab,btn){
  ["adminVideos","adminComments","adminInfo"].forEach((id,i)=>$(id).classList.toggle("hidden",["videos","comments","info"][i]!==tab));
- document.querySelectorAll(".admin-tabs .btn").forEach(b=>b.classList.remove("red"));if(btn)btn.classList.add("red");
+ document.querySelectorAll(".admin-tabs .btn").forEach(b=>b.classList.remove("red"));
+ if(btn)btn.classList.add("red");
 }
+
 async function loadAdmin(){
  const box=$("adminVideos");
- if(!isAdmin()){box.innerHTML='<div class="empty">Admin access only.</div>';return}
+
+ if(!isAdmin()){
+  box.innerHTML='<div class="empty">Admin access only.</div>';
+  return;
+ }
+
  say($("adminStatus"),"Loading dashboard...");
+
  const [vr,lr,cr,sr]=await Promise.all([
   sb.from("videos").select("id,title,status,owner_id,created_at",{count:"exact"}).order("created_at",{ascending:false}).limit(200),
   sb.from("video_likes").select("video_id",{count:"exact",head:true}),
   sb.from("video_comments").select("id,video_id,user_id,body,created_at",{count:"exact"}).order("created_at",{ascending:false}).limit(100),
   sb.from("channel_subscriptions").select("subscriber_id",{count:"exact",head:true})
  ]);
- if(vr.error){say($("adminStatus"),vr.error.message,"error");return}
+
+ if(vr.error){
+  say($("adminStatus"),vr.error.message,"error");
+  return;
+ }
+
  const all=vr.data||[];
+
  $("statVideos").textContent=vr.count??all.length;
  $("statPublished").textContent=all.filter(v=>v.status==="published").length;
  $("statHidden").textContent=all.filter(v=>v.status!=="published").length;
- $("statLikes").textContent=lr.count??"—";$("statComments").textContent=cr.count??"—";$("statSubs").textContent=sr.count??"—";
+ $("statLikes").textContent=lr.count??"—";
+ $("statComments").textContent=cr.count??"—";
+ $("statSubs").textContent=sr.count??"—";
+
  say($("adminStatus"),"Dashboard updated","ok");
+
  box.innerHTML=all.map(v=>`<article class="panel"><b>${esc(v.title)}</b><p class="meta">Status: ${esc(v.status)} · Creator: ${esc(v.owner_id)}</p><div class="actionsrow"><button class="btn" onclick="setVideoStatus('${v.id}','published')">Publish</button><button class="btn" onclick="setVideoStatus('${v.id}','hidden')">Hide</button><button class="btn" onclick="deleteVideo('${v.id}')">Delete</button></div></article>`).join("")||'<div class="empty">No videos.</div>';
+
  $("adminComments").innerHTML=cr.error?esc(cr.error.message):(cr.data||[]).map(c=>`<article class="panel"><p>${esc(c.body)}</p><div class="meta">${esc(c.user_id)}</div><button class="btn" onclick="adminDeleteComment('${c.id}')">Delete comment</button></article>`).join("")||'<div class="empty">No comments.</div>';
 }
+
 async function adminDeleteComment(id){
  if(!isAdmin()||!confirm("Delete this comment?"))return;
+
  const {error}=await sb.from("video_comments").delete().eq("id",id);
- if(error){alert(error.message);return}await loadAdmin();
+
+ if(error){
+  alert(error.message);
+  return;
+ }
+
+ await loadAdmin();
 }
+
 async function setVideoStatus(id,status){
  if(!isAdmin())return;
+
  const {error}=await sb.from("videos").update({status}).eq("id",id);
- if(error){alert(error.message);return}await loadAdmin();await loadVideos();
+
+ if(error){
+  alert(error.message);
+  return;
+ }
+
+ await loadAdmin();
+ await loadVideos();
 }
+
 async function deleteVideo(id){
  if(!isAdmin()||!confirm("Delete this video record?"))return;
+
  const {error}=await sb.from("videos").delete().eq("id",id);
- if(error){alert(error.message);return}await loadAdmin();await loadVideos();
+
+ if(error){
+  alert(error.message);
+  return;
+ }
+
+ await loadAdmin();
+ await loadVideos();
 }
-async function signOut(){await sb.auth.signOut();currentUser=null;updateUser();go("home")}
+
+async function signOut(){
+ await sb.auth.signOut();
+ currentUser=null;
+ updateUser();
+ go("home");
+}
 
 $("authForm").addEventListener("submit",async e=>{
  e.preventDefault();
- const email=$("authEmail").value.trim(),password=$("authPassword").value;
- const r=authMode==="signup"?await sb.auth.signUp({email,password,options:{data:{channel_name:$("authName").value.trim()||email.split("@")[0]}}}):await sb.auth.signInWithPassword({email,password});
- if(r.error){say($("authStatus"),r.error.message,"error");return}
- if(authMode==="signup"&&!r.data.session){say($("authStatus"),"Account created. Verify your email and log in.","ok");return}
- currentUser=r.data.user;closeAuth();await loadVideos();updateUser();
+
+ const email=$("authEmail").value.trim();
+ const password=$("authPassword").value;
+
+ const r=authMode==="signup"
+  ?await sb.auth.signUp({email,password,options:{data:{channel_name:$("authName").value.trim()||email.split("@")[0]}}})
+  :await sb.auth.signInWithPassword({email,password});
+
+ if(r.error){
+  say($("authStatus"),r.error.message,"error");
+  return;
+ }
+
+ if(authMode==="signup"&&!r.data.session){
+  say($("authStatus"),"Account created. Verify your email and log in.","ok");
+  return;
+ }
+
+ currentUser=r.data.user;
+ closeAuth();
+ await loadVideos();
+ updateUser();
 });
+
 function readDuration(file){
  return new Promise((resolve,reject)=>{
-  const v=document.createElement("video"),url=URL.createObjectURL(file);v.preload="metadata";
-  v.onloadedmetadata=()=>{const d=Math.ceil(v.duration);URL.revokeObjectURL(url);Number.isFinite(d)&&d>0?resolve(d):reject(Error("Could not read video duration"))};
-  v.onerror=()=>{URL.revokeObjectURL(url);reject(Error("Cannot read video file"))};v.src=url;
+  const v=document.createElement("video");
+  const url=URL.createObjectURL(file);
+  v.preload="metadata";
+
+  v.onloadedmetadata=()=>{
+   const d=Math.ceil(v.duration);
+   URL.revokeObjectURL(url);
+   Number.isFinite(d)&&d>0?resolve(d):reject(Error("Could not read video duration"));
+  };
+
+  v.onerror=()=>{
+   URL.revokeObjectURL(url);
+   reject(Error("Cannot read video file"));
+  };
+
+  v.src=url;
  });
 }
+
 $("uploadForm").addEventListener("submit",async e=>{
  e.preventDefault();
- if(!currentUser){openAuth();return}
- const f=$("videoFile").files[0],thumb=$("thumbFile").files[0],title=$("title").value.trim(),type=$("videoType").value;
+
+ if(!currentUser){
+  openAuth();
+  return;
+ }
+
+ const f=$("videoFile").files[0];
+ const thumb=$("thumbFile").files[0];
+ const title=$("title").value.trim();
+ const type=$("videoType").value;
+
  if(!f||!title)return;
- if(f.size>500*1024*1024){say($("uploadStatus"),"Video cannot exceed 500 MB","error");return}
- const btn=$("uploadBtn");btn.disabled=true;
+
+ if(f.size>500*1024*1024){
+  say($("uploadStatus"),"Video cannot exceed 500 MB","error");
+  return;
+ }
+
+ const btn=$("uploadBtn");
+ btn.disabled=true;
+
  try{
   say($("uploadStatus"),"Checking video...");
+
   const duration=await readDuration(f);
+
   if(type==="short"&&duration>180)throw Error("Shorts can be up to 3 minutes");
-  const safe=f.name.replace(/[^a-zA-Z0-9.-]/g,"_"),path=`${currentUser.id}/${Date.now()}-${safe}`;
+
+  const safe=f.name.replace(/[^a-zA-Z0-9.-]/g,"_");
+  const path=`${currentUser.id}/${Date.now()}-${safe}`;
+
   say($("uploadStatus"),"Uploading video...");
+
   const up=await sb.storage.from(VIDEO_BUCKET).upload(path,f,{upsert:false,contentType:f.type});
+
   if(up.error)throw up.error;
+
   let thumbnail_path=null;
+
   if(thumb){
    const tp=`${currentUser.id}/${Date.now()}-${thumb.name.replace(/[^a-zA-Z0-9._-]/g,"_")}`;
    const tu=await sb.storage.from(VIDEO_BUCKET).upload(tp,thumb,{upsert:false,contentType:thumb.type});
-   if(tu.error)throw tu.error;thumbnail_path=tp;
+
+   if(tu.error)throw tu.error;
+   thumbnail_path=tp;
   }
+
   const ins=await sb.from("videos").insert({
-   owner_id:currentUser.id,title,description:$("description").value.trim(),
-   category:$("category").value,video_path:path,thumbnail_path,
-   video_type:type,duration_seconds:duration,allow_download:$("allowDownload").checked,status:"published"
+   owner_id:currentUser.id,
+   title,
+   description:$("description").value.trim(),
+   category:$("category").value,
+   video_path:path,
+   thumbnail_path,
+   video_type:type,
+   duration_seconds:duration,
+   allow_download:$("allowDownload").checked,
+   status:"published"
   });
+
   if(ins.error)throw ins.error;
-  $("uploadForm").reset();say($("uploadStatus"),"Video published successfully","ok");
-  await loadVideos();go(type==="short"?"shorts":"home");
- }catch(err){say($("uploadStatus"),"Upload failed: "+err.message,"error")}
- finally{btn.disabled=false}
+
+  $("uploadForm").reset();
+  say($("uploadStatus"),"Video published successfully","ok");
+
+  await loadVideos();
+  go(type==="short"?"shorts":"home");
+
+ }catch(err){
+  say($("uploadStatus"),"Upload failed: "+err.message,"error");
+ }finally{
+  btn.disabled=false;
+ }
 });
 
 document.querySelectorAll("[data-cat]").forEach(b=>b.addEventListener("click",()=>chooseCategory(b.dataset.cat)));
 $("search").addEventListener("input",renderFeed);
-function runSearch(){renderFeed();$("search").blur()}
+
+function runSearch(){
+ renderFeed();
+ $("search").blur();
+}
+
 const shared=new URLSearchParams(location.hash.slice(1)).get("video");
-init().then(()=>{if(shared)setTimeout(()=>watchVideo(shared),500)});
+
+init().then(()=>{
+ if(shared)setTimeout(()=>watchVideo(shared),500);
+});
 </script>
 
 <script>
@@ -751,45 +1137,83 @@ init().then(()=>{if(shared)setTimeout(()=>watchVideo(shared),500)});
  "System info":"সিস্টেম তথ্য","No related videos yet.":"এখনো সম্পর্কিত ভিডিও নেই।",
  "No related Shorts yet.":"এখনো সম্পর্কিত Shorts নেই।"
  };
+
  const reverse=Object.fromEntries(Object.entries(dictionary).map(([a,b])=>[b,a]));
- const selector=$("bdLanguageSelect");if(!selector)return;
+ const selector=$("bdLanguageSelect");
+ if(!selector)return;
+
  const originals=new WeakMap();
+
  function translate(node,lang){
   if(node.nodeType===Node.TEXT_NODE){
    if(node.parentElement?.closest("script,style,textarea,input,select,option,[data-no-translate]"))return;
+
    if(!originals.has(node))originals.set(node,node.nodeValue);
-   const original=originals.get(node),key=original.trim();
+
+   const original=originals.get(node);
+   const key=original.trim();
    const translated=lang==="bn"?dictionary[key]:reverse[key];
-   if(translated){const lead=original.match(/^\s*/)?.[0]||"",tail=original.match(/\s*$/)?.[0]||"";node.nodeValue=lead+translated+tail}
-   else node.nodeValue=original;
+
+   if(translated){
+    const lead=original.match(/^\s*/)?.[0]||"";
+    const tail=original.match(/\s*$/)?.[0]||"";
+    node.nodeValue=lead+translated+tail;
+   }else{
+    node.nodeValue=original;
+   }
    return;
   }
+
   if(node.nodeType!==Node.ELEMENT_NODE||node.id==="bdLanguageSettings")return;
+
   [...node.childNodes].forEach(n=>translate(n,lang));
  }
+
  function apply(lang){
-  lang=lang==="bn"?"bn":"en";document.documentElement.lang=lang;selector.value=lang;
+  lang=lang==="bn"?"bn":"en";
+  document.documentElement.lang=lang;
+  selector.value=lang;
+
   try{localStorage.setItem("bdtube-language",lang)}catch(e){}
+
   translate(document.body,lang);
  }
+
  selector.addEventListener("change",()=>apply(selector.value));
- let saved="en";try{saved=localStorage.getItem("bdtube-language")||"en"}catch(e){}
+
+ let saved="en";
+ try{saved=localStorage.getItem("bdtube-language")||"en"}catch(e){}
+
  apply(saved);
+
  new MutationObserver(()=>translate(document.body,selector.value)).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
 
 <script>
 let deferredInstallPrompt=null;
+
 window.addEventListener("beforeinstallprompt",e=>{
- e.preventDefault();deferredInstallPrompt=e;
- const b=document.getElementById("installAppBtn");if(b)b.classList.remove("hidden");
+ e.preventDefault();
+ deferredInstallPrompt=e;
+
+ const b=document.getElementById("installAppBtn");
+ if(b)b.classList.remove("hidden");
 });
+
 async function installBDTube(){
- if(!deferredInstallPrompt){alert("Chrome menu থেকে Add to Home screen / Install app বেছে নিন।");return}
- deferredInstallPrompt.prompt();await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;
+ if(!deferredInstallPrompt){
+  alert("Chrome menu থেকে Add to Home screen / Install app বেছে নিন।");
+  return;
+ }
+
+ deferredInstallPrompt.prompt();
+ await deferredInstallPrompt.userChoice;
+ deferredInstallPrompt=null;
+
  document.getElementById("installAppBtn")?.classList.add("hidden");
 }
+
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
  window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(e=>console.warn("PWA:",e)));
 }

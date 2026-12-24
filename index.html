@@ -1,9 +1,8 @@
-
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f97316">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -69,6 +68,8 @@ a{color:inherit;text-decoration:none}
 .banner{height:160px;border-radius:12px;background:#eee center/cover no-repeat}
 .channel-head{display:flex;gap:14px;align-items:center;margin:-35px 0 16px;padding-left:15px}
 .channel-pic{width:82px;height:82px;border-radius:50%;border:4px solid white;background:#eee;object-fit:cover}
+
+/* সাধারণ ভিডিও প্লেয়ার */
 .modal{position:fixed;inset:0;background:#000b;z-index:50;display:none;place-items:center;padding:15px}
 .modal.open{display:grid}
 .modalbox{width:min(1050px,100%);max-height:94vh;overflow:auto;background:white;border-radius:15px;padding:18px}
@@ -93,28 +94,43 @@ a{color:inherit;text-decoration:none}
 .related-card img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
 .related-card b{display:block;padding:8px;font-size:13px}
 
-/* Shorts: vertical 9:16 player */
-.shorts-view{position:relative;display:flex;justify-content:center;align-items:flex-start;gap:12px;padding:10px;min-height:300px}
-.shorts-screen{position:relative;width:min(430px,calc(76vh * 9 / 16));height:min(76vh,760px);aspect-ratio:9/16;flex:0 0 auto;background:#000;border-radius:16px;overflow:hidden}
-.shorts-screen video{width:100%;height:100%;object-fit:contain;background:#000}
-.shorts-rail{display:flex;flex-direction:column;gap:17px;align-items:center;justify-content:flex-end;padding:15px 3px;align-self:stretch}
-.rail-btn{border:0;background:#fff;color:#222;display:grid;justify-items:center;gap:3px;font-size:12px;font-weight:700;padding:3px}
-.rail-btn strong{font-size:25px}
-.rail-btn:active{color:var(--red)}
-/* Shorts cards are vertical too */
+/* BD TUBE FULLSCREEN SHORTS */
+.modal.short-mode{display:block!important;padding:0;background:#000;overflow:hidden}
+.modal.short-mode .modalbox{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;overflow:hidden;background:#000}
+.modal.short-mode .modalhead,.modal.short-mode #longViewer{display:none!important}
+.modal.short-mode #shortViewer{display:block!important;position:absolute;inset:0;width:100%;height:100%;background:#000}
+.shorts-view{position:absolute;inset:0;width:100%;height:100%;min-height:100dvh;background:#000;overflow:hidden;overscroll-behavior:none;touch-action:pan-x}
+.shorts-screen{position:absolute;inset:0;width:100%;height:100%;background:#000}
+.shorts-screen video{width:100%;height:100%;display:block;object-fit:cover;background:#000}
+.shorts-rail{position:absolute;z-index:5;right:10px;bottom:calc(115px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:18px}
+.rail-btn{border:0;background:transparent;color:#fff;display:grid;justify-items:center;gap:3px;padding:4px;min-width:48px;font-size:11px;font-weight:750;text-shadow:0 2px 5px #000}
+.rail-btn strong{font-size:29px;line-height:1.2}
+.rail-btn:active{transform:scale(.9);color:#fdba74}
+.shorts-details{position:absolute;z-index:4;left:14px;right:78px;bottom:calc(10px + env(safe-area-inset-bottom));padding:38px 0 12px;color:#fff;background:linear-gradient(transparent,#000b);text-shadow:0 2px 5px #000}
+.shorts-details h3{font-size:17px;margin:0 0 6px}
+.shorts-details .description{font-size:13px;max-height:70px;overflow:auto;margin:5px 0}
+.shorts-details .hashtags a{color:#fdba74}
+.shorts-details .related-title,.shorts-details #shortRelated{display:none!important}
+.short-close,.short-sound{position:absolute;z-index:7;top:calc(12px + env(safe-area-inset-top));width:42px;height:42px;border:0;border-radius:50%;background:#0008;color:#fff;font-size:22px}
+.short-close{left:12px}
+.short-sound{right:12px}
 .short-card .thumb{aspect-ratio:9/16}
 .short-card .thumb img{object-fit:cover}
 
-/* Shorts comment side panel */
-.shorts-comments-panel{position:absolute;z-index:8;top:10px;bottom:10px;right:60px;width:min(360px,calc(100% - 90px));background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 35px #0003;display:flex;flex-direction:column;overflow:hidden}
-.shorts-comments-head{min-height:52px;padding:10px 13px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);background:#fff}
+/* Shorts comment bottom sheet */
+.shorts-comments-panel{position:absolute;z-index:10;left:0;right:0;bottom:0;top:auto;width:100%;height:min(72%,620px);background:#171717;color:#fff;border:0;border-radius:18px 18px 0 0;box-shadow:0 -8px 35px #0009;display:flex;flex-direction:column;overflow:hidden}
+.shorts-comments-head{min-height:55px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;background:#171717;color:#fff;border-bottom:1px solid #444}
 .shorts-comments-head b{font-size:16px}
-.shorts-comments-close{width:34px;height:34px;border:0;border-radius:50%;background:#f4f4f4;font-size:20px}
-.shorts-comments-list{flex:1;min-height:0;overflow-y:auto;padding:10px}
-.shorts-comment-form{padding:10px;border-top:1px solid var(--line);display:flex;gap:7px;align-items:flex-end;background:#fff}
-.shorts-comment-form textarea{flex:1;min-width:0;max-height:100px;min-height:42px;resize:vertical;padding:10px;border:1px solid #ddd;border-radius:10px}
+.shorts-comments-close{width:34px;height:34px;border:0;border-radius:50%;background:#333;color:#fff;font-size:20px}
+.shorts-comments-list{flex:1;min-height:0;overflow-y:auto;padding:10px;background:#171717;color:#fff}
+.shorts-comments-list .comment{background:#292929;color:#fff}
+.shorts-comments-list .comment small,.shorts-comments-list .hint{color:#bbb}
+.shorts-comment-form{display:flex;gap:7px;align-items:flex-end;padding:10px;background:#171717;border-top:1px solid #444}
+.shorts-comment-form textarea{flex:1;min-width:0;min-height:42px;max-height:100px;padding:10px;color:#fff;background:#292929;border:1px solid #555;border-radius:10px}
+.shorts-comment-form textarea::placeholder{color:#bbb}
 .shorts-comment-form button{flex:0 0 auto}
-.shorts-details{padding:10px 5px;max-width:430px;margin:auto}
+
+/* Admin ও Profile */
 .admin-stats{grid-template-columns:repeat(3,minmax(0,1fr));margin:15px 0}
 .admin-stats .panel{max-width:none;padding:15px}
 .admin-stats h2{font-size:25px;margin:5px 0 0}
@@ -146,14 +162,12 @@ a{color:inherit;text-decoration:none}
 .formbox,.panel{padding:15px}
 .banner{height:115px}
 .related-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-.shorts-view{gap:5px;padding:4px;min-height:0}
-.shorts-screen{width:min(calc(100vw - 105px),calc(70vh * 9 / 16));height:70vh;aspect-ratio:9/16}
-.shorts-rail{gap:14px;padding:10px 2px}
-.shorts-details{padding:8px}
-.shorts-comments-panel{right:50px;top:6px;bottom:6px;width:min(330px,calc(100vw - 115px))}
-.shorts-comment-form{padding:7px;gap:5px}
-.shorts-comment-form textarea{font-size:13px;padding:8px}
-.shorts-comment-form .btn{padding:8px}
+.shorts-view{height:100dvh;min-height:100dvh}
+.shorts-rail{right:7px;bottom:calc(112px + env(safe-area-inset-bottom));gap:16px}
+.shorts-details{left:10px;right:68px;bottom:calc(7px + env(safe-area-inset-bottom))}
+.shorts-details h3{font-size:16px}
+.shorts-comments-panel{height:min(75%,620px)}
+.admin-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 </style>
 </head>
@@ -293,10 +307,7 @@ a{color:inherit;text-decoration:none}
 <button class="btn" id="downloadVideoBtn" onclick="downloadCurrentVideo()">⬇ Download</button>
 <button class="btn red" id="subscribeBtn" onclick="toggleSubscribe()">Subscribe</button>
 </div>
-<div class="actionsrow">
-<div class="creator" id="watchAvatar">B</div>
-<b id="watchChannelName">Creator</b>
-</div>
+<div class="actionsrow"><div class="creator" id="watchAvatar">B</div><b id="watchChannelName">Creator</b></div>
 <hr>
 <h3 id="commentsHeading">Comments</h3>
 <form id="commentForm">
@@ -309,42 +320,43 @@ a{color:inherit;text-decoration:none}
 </div>
 </div>
 
+<!-- Shorts full-screen player -->
 <div id="shortViewer" class="hidden">
-<div class="shorts-view">
-<div class="shorts-screen"><video id="shortPlayer" controls playsinline preload="auto"></video></div>
+ <div class="shorts-view">
+  <div class="shorts-screen">
+   <video id="shortPlayer" playsinline preload="auto"></video>
+   <button class="short-close" type="button" onclick="closeWatch()" aria-label="Close Shorts">✕</button>
+   <button class="short-sound" id="shortSoundBtn" type="button" onclick="toggleShortSound()">🔊</button>
+  </div>
 
-<div class="shorts-rail">
-<button class="rail-btn" onclick="toggleLike()"><strong id="shortLikeIcon">♡</strong><span id="shortLikeCount">Like</span></button>
-<button class="rail-btn" onclick="focusComments()"><strong>💬</strong><span>Comment</span></button>
-<button class="rail-btn" onclick="shareCurrentVideo()"><strong>↗</strong><span>Share</span></button>
-<button class="rail-btn" id="shortDownloadBtn" onclick="downloadCurrentVideo()"><strong>⬇</strong><span>Download</span></button>
-<button class="rail-btn" id="shortSubscribeBtn" onclick="toggleSubscribe()"><strong>＋</strong><span id="shortSubscribeText">Subscribe</span></button>
-</div>
+  <div class="shorts-rail">
+   <button class="rail-btn" onclick="toggleLike()"><strong id="shortLikeIcon">♡</strong><span id="shortLikeCount">Like</span></button>
+   <button class="rail-btn" onclick="focusComments()"><strong>💬</strong><span>Comment</span></button>
+   <button class="rail-btn" onclick="shareCurrentVideo()"><strong>↗</strong><span>Share</span></button>
+   <button class="rail-btn" id="shortDownloadBtn" onclick="downloadCurrentVideo()"><strong>⬇</strong><span>Download</span></button>
+   <button class="rail-btn" id="shortSubscribeBtn" onclick="toggleSubscribe()"><strong>＋</strong><span id="shortSubscribeText">Subscribe</span></button>
+  </div>
 
-<!-- Shorts comments open from the right-side Comment button -->
-<aside id="shortCommentsPanel" class="shorts-comments-panel hidden">
- <div class="shorts-comments-head">
-  <b>Comments</b>
-  <button class="shorts-comments-close" type="button" onclick="closeShortComments()" aria-label="Close comments">✕</button>
+  <aside id="shortCommentsPanel" class="shorts-comments-panel hidden">
+   <div class="shorts-comments-head">
+    <b>Comments</b>
+    <button class="shorts-comments-close" type="button" onclick="closeShortComments()">✕</button>
+   </div>
+   <div id="shortCommentList" class="shorts-comments-list"><p class="hint">Loading comments...</p></div>
+   <form id="shortCommentForm" class="shorts-comment-form">
+    <textarea id="shortCommentInput" maxlength="1000" placeholder="Write a comment..." required></textarea>
+    <button class="btn red" type="submit">Send</button>
+   </form>
+  </aside>
+
+  <div class="shorts-details">
+   <b id="shortChannelName"></b>
+   <h3 id="shortTitle"></h3>
+   <p id="shortDescription" class="description"></p>
+   <div id="shortHashtags" class="hashtags"></div>
+  </div>
+  <div id="shortRelated" class="hidden"></div>
  </div>
- <div id="shortCommentList" class="shorts-comments-list">
-  <p class="hint">Loading comments...</p>
- </div>
- <form id="shortCommentForm" class="shorts-comment-form">
-  <textarea id="shortCommentInput" maxlength="1000" placeholder="Write a comment..." required></textarea>
-  <button class="btn red" type="submit">Send</button>
- </form>
-</aside>
-</div>
-
-<div class="shorts-details">
-<h3 id="shortTitle"></h3>
-<p id="shortDescription" class="description"></p>
-<div id="shortHashtags" class="hashtags"></div>
-<b id="shortChannelName"></b>
-<h3 class="related-title">Related Shorts</h3>
-<div id="shortRelated" class="related-grid"></div>
-</div>
 </div>
 </div>
 </div>
@@ -365,13 +377,23 @@ let likedVideoIds=new Set(),likeCounts={},subscribed=false,authMode="login",chan
 
 function say(el,msg,type=""){el.textContent=msg;el.className="status "+type}
 
+/* Navigation: Shorts ট্যাবে চাপ দিলেই প্রথম Shorts খুলবে */
 function go(id){
  document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id===id));
  document.querySelectorAll("[data-page]").forEach(x=>x.classList.toggle("active",x.dataset.page===id));
+
  if(id==="profile")renderProfile();
  if(id==="subscriptions")loadSubscriptions();
  if(id==="admin")loadAdmin();
+
  window.scrollTo(0,0);
+
+ if(id==="shorts"){
+  const shorts=videos.filter(v=>v.video_type==="short");
+  if(shorts.length){
+   watchVideo(shorts[0].id);
+  }
+ }
 }
 
 function chooseCategory(c){
@@ -425,9 +447,7 @@ async function loadVideos(){
  videos=data||[];
  await loadProfiles(videos.map(v=>v.owner_id));
  await loadLikeData();
- renderFeed();
- renderShorts();
- updateUser();
+ renderFeed();renderShorts();updateUser();
 }
 
 async function loadProfiles(ids){
@@ -464,8 +484,7 @@ function renderShorts(){
 }
 
 async function loadLikeData(){
- likedVideoIds=new Set();
- likeCounts={};
+ likedVideoIds=new Set();likeCounts={};
  if(!videos.length)return;
  const {data,error}=await sb.from("video_likes").select("video_id,user_id").in("video_id",videos.map(v=>v.id));
  if(error)return;
@@ -481,46 +500,46 @@ function extractHashtags(text){
 }
 
 function searchHashtag(tag){
- $("search").value=tag;
- go("home");
- renderFeed();
+ $("search").value=tag;go("home");renderFeed();
 }
 
-/* Muted autoplay is used because browsers usually block autoplay with sound. */
+/* Video playback: Shorts ও Long video-তে কোড থেকে mute করা হবে না */
 function startVideoPlayback(player,video){
  player.pause();
  player.onloadeddata=null;
  player.oncanplay=null;
+ player.onvolumechange=null;
+
  player.removeAttribute("src");
  player.removeAttribute("poster");
+ player.removeAttribute("muted");
 
- player.controls=true;
+ player.controls=player.id==="watchPlayer";
  player.autoplay=true;
  player.playsInline=true;
- player.muted=true;
+ player.muted=false;
+ player.defaultMuted=false;
  player.preload="auto";
- player.setAttribute("muted","");
+
  player.setAttribute("playsinline","");
+ player.setAttribute("autoplay","");
 
  player.src=publicUrl(video.video_path);
- if(video.thumbnail_path)player.poster=publicUrl(video.thumbnail_path);
 
- let playAttempted=false;
+ if(video.thumbnail_path){
+  player.poster=publicUrl(video.thumbnail_path);
+ }
 
- const tryPlay=()=>{
-  if(playAttempted||!player.isConnected||!player.src)return;
-  if(player.readyState<2)return;
-  playAttempted=true;
-  const result=player.play();
-  if(result&&typeof result.catch==="function"){
-   result.catch(error=>console.warn("Autoplay was blocked or failed:",error));
-  }
- };
-
- player.onloadeddata=tryPlay;
- player.oncanplay=tryPlay;
  player.load();
- if(player.readyState>=2)tryPlay();
+
+ // মিউট ছাড়াই সরাসরি প্লে করার চেষ্টা
+ const playPromise=player.play();
+
+ if(playPromise&&typeof playPromise.catch==="function"){
+  playPromise.catch(error=>{
+   console.warn("Playback blocked by browser:",error);
+  });
+ }
 }
 
 async function watchVideo(id){
@@ -541,6 +560,7 @@ async function watchVideo(id){
 
  $("longViewer").classList.toggle("hidden",isShort);
  $("shortViewer").classList.toggle("hidden",!isShort);
+ $("watchModal").classList.toggle("short-mode",isShort);
  $("watchModal").classList.add("open");
 
  if(isShort){
@@ -549,28 +569,30 @@ async function watchVideo(id){
   $("shortHashtags").innerHTML=extractHashtags(v.description);
   $("shortChannelName").textContent=profiles[v.owner_id]?.channel_name||"BD Tube Creator";
 
-  $("shortDownloadBtn").classList.toggle(
-   "hidden",
-   !(v.allow_download||currentUser?.id===v.owner_id||isAdmin())
-  );
+  $("shortDownloadBtn").classList.toggle("hidden",!(v.allow_download||currentUser?.id===v.owner_id||isAdmin()));
 
-  startVideoPlayback($("shortPlayer"),v);
+  const shortPlayer=$("shortPlayer");
+  shortPlayer.muted=false;
+  shortPlayer.defaultMuted=false;
+  $("shortSoundBtn").textContent="🔊";
+
+  startVideoPlayback(shortPlayer,v);
+
+  shortPlayer.onvolumechange=()=>{
+   $("shortSoundBtn").textContent=shortPlayer.muted?"🔇":"🔊";
+  };
+
  }else{
   $("watchTitle").textContent=v.title;
   $("watchMeta").textContent=`${v.category||"Other"} · ${new Date(v.created_at).toLocaleString()}`;
   $("watchDescription").textContent=v.description||"";
   $("watchHashtags").innerHTML=extractHashtags(v.description);
 
-  $("downloadVideoBtn").classList.toggle(
-   "hidden",
-   !(v.allow_download||currentUser?.id===v.owner_id||isAdmin())
-  );
+  $("downloadVideoBtn").classList.toggle("hidden",!(v.allow_download||currentUser?.id===v.owner_id||isAdmin()));
 
   const p=profiles[v.owner_id]||{};
   $("watchChannelName").textContent=p.channel_name||"BD Tube Creator";
-  $("watchAvatar").innerHTML=p.avatar_path
-   ?`<img src="${publicUrl(p.avatar_path,MEDIA_BUCKET)}">`
-   :esc((p.channel_name||"B")[0]);
+  $("watchAvatar").innerHTML=p.avatar_path?`<img src="${publicUrl(p.avatar_path,MEDIA_BUCKET)}">`:esc((p.channel_name||"B")[0]);
 
   startVideoPlayback($("watchPlayer"),v);
  }
@@ -587,15 +609,88 @@ function closeWatch(){
   p.pause();
   p.onloadeddata=null;
   p.oncanplay=null;
+  p.onvolumechange=null;
   p.removeAttribute("src");
   p.load();
  });
+
  closeShortComments();
- $("watchModal").classList.remove("open");
+ $("watchModal").classList.remove("open","short-mode");
  activeVideo=null;
 }
 
-/* Shorts comment panel controls */
+function toggleShortSound(){
+ const p=$("shortPlayer");
+ p.muted=!p.muted;
+ $("shortSoundBtn").textContent=p.muted?"🔇":"🔊";
+
+ if(!p.paused){
+  p.play().catch(()=>{});
+ }
+}
+
+/* Shorts swipe navigation */
+function changeShort(direction){
+ if(!activeVideo||activeVideo.video_type!=="short")return;
+
+ const list=videos.filter(v=>v.video_type==="short");
+ const index=list.findIndex(v=>v.id===activeVideo.id);
+ const next=index+direction;
+
+ if(next<0||next>=list.length)return;
+
+ closeShortComments();
+ watchVideo(list[next].id);
+}
+
+$("shortPlayer").addEventListener("click",()=>{
+ const p=$("shortPlayer");
+
+ if(p.paused){
+  p.play().catch(error=>console.warn("Play blocked:",error));
+ }else{
+  p.pause();
+ }
+});
+
+(()=>{
+ let startX=0,startY=0,startTime=0,tracking=false,changing=false;
+ const area=$("shortViewer");
+
+ area.addEventListener("touchstart",e=>{
+  tracking=false;
+
+  if(!activeVideo||activeVideo.video_type!=="short")return;
+  if(!$("shortCommentsPanel").classList.contains("hidden"))return;
+  if(e.target.closest("button,textarea,input,.shorts-comments-panel"))return;
+
+  const t=e.touches[0];
+  startX=t.clientX;
+  startY=t.clientY;
+  startTime=Date.now();
+  tracking=true;
+ },{passive:true});
+
+ area.addEventListener("touchend",e=>{
+  if(!tracking)return;
+  tracking=false;
+
+  if(!activeVideo||activeVideo.video_type!=="short"||changing)return;
+
+  const t=e.changedTouches[0];
+  const dx=t.clientX-startX;
+  const dy=t.clientY-startY;
+
+  if(Math.abs(dy)<55||Math.abs(dy)<Math.abs(dx)*1.2||Date.now()-startTime>900)return;
+
+  changing=true;
+  changeShort(dy<0?1:-1);
+
+  setTimeout(()=>changing=false,450);
+ },{passive:true});
+})();
+
+/* Comments panel */
 function focusComments(){
  if(!activeVideo)return;
 
@@ -609,6 +704,7 @@ function focusComments(){
 
 function openShortComments(){
  if(!activeVideo||activeVideo.video_type!=="short")return;
+
  $("shortCommentsPanel").classList.remove("hidden");
  loadComments();
  setTimeout(()=>$("shortCommentInput").focus(),100);
@@ -620,9 +716,17 @@ function closeShortComments(){
 
 function renderRelatedVideos(){
  if(!activeVideo)return;
+
  const short=activeVideo.video_type==="short";
  const target=$(short?"shortRelated":"relatedVideos");
- const related=videos.filter(v=>v.id!==activeVideo.id&&(short?v.video_type==="short":(v.video_type||"long")==="long")&&(v.category===activeVideo.category||!activeVideo.category)).slice(0,6);
+
+ if(!target)return;
+
+ const related=videos.filter(v=>
+  v.id!==activeVideo.id&&
+  (short?v.video_type==="short":(v.video_type||"long")==="long")&&
+  (v.category===activeVideo.category||!activeVideo.category)
+ ).slice(0,6);
 
  target.innerHTML=related.map(v=>{
   const image=v.thumbnail_path?`<img src="${publicUrl(v.thumbnail_path)}">`:'<div class="fallback">▶</div>';
@@ -632,10 +736,13 @@ function renderRelatedVideos(){
 
 function updateLikeButton(){
  if(!activeVideo)return;
+
  const liked=likedVideoIds.has(activeVideo.id);
+
  $("likeBtn").textContent=liked?"♥ Liked":"♡ Like";
  $("likeBtn").classList.toggle("red",liked);
  $("likeCount").textContent=(likeCounts[activeVideo.id]||0)+" Likes";
+
  $("shortLikeIcon").textContent=liked?"♥":"♡";
  $("shortLikeCount").textContent=(likeCounts[activeVideo.id]||0)+" Likes";
 }
@@ -643,6 +750,7 @@ function updateLikeButton(){
 async function toggleLike(){
  if(!currentUser){openAuth();return}
  if(!activeVideo)return;
+
  const id=activeVideo.id,liked=likedVideoIds.has(id);
  $("likeBtn").disabled=true;
 
@@ -650,16 +758,19 @@ async function toggleLike(){
   if(liked){
    const r=await sb.from("video_likes").delete().eq("video_id",id).eq("user_id",currentUser.id);
    if(r.error)throw r.error;
+
    likedVideoIds.delete(id);
    likeCounts[id]=Math.max(0,(likeCounts[id]||1)-1);
   }else{
    const r=await sb.from("video_likes").insert({video_id:id,user_id:currentUser.id});
    if(r.error&&r.error.code!=="23505")throw r.error;
+
    if(!r.error){
     likedVideoIds.add(id);
     likeCounts[id]=(likeCounts[id]||0)+1;
    }
   }
+
   updateLikeButton();
  }catch(e){
   alert("Like failed: "+e.message);
@@ -670,12 +781,15 @@ async function toggleLike(){
 
 async function downloadCurrentVideo(){
  if(!activeVideo)return;
+
  if(!(activeVideo.allow_download||currentUser?.id===activeVideo.owner_id||isAdmin())){
   alert("The creator has not allowed downloads.");
   return;
  }
+
  const safe=(activeVideo.title||"BD-Tube-video").replace(/[^a-zA-Z0-9._-]/g,"_").slice(0,80)+".mp4";
  const url=sb.storage.from(VIDEO_BUCKET).getPublicUrl(activeVideo.video_path,{download:safe}).data.publicUrl;
+
  const a=document.createElement("a");
  a.href=url;
  a.download=safe;
@@ -687,10 +801,13 @@ async function downloadCurrentVideo(){
 
 async function shareCurrentVideo(){
  if(!activeVideo)return;
+
  const url=location.href.split("#")[0]+"#video="+activeVideo.id;
+
  try{
-  if(navigator.share)await navigator.share({title:activeVideo.title,url});
-  else{
+  if(navigator.share){
+   await navigator.share({title:activeVideo.title,url});
+  }else{
    await navigator.clipboard.writeText(url);
    alert("Link copied");
   }
@@ -701,17 +818,25 @@ async function shareCurrentVideo(){
 
 async function loadSubscribeState(){
  subscribed=false;
+
  const btn=$("subscribeBtn"),shortBtn=$("shortSubscribeBtn");
  if(!activeVideo)return;
 
  let errorFound=false;
 
  if(currentUser){
-  const {data,error}=await sb.from("channel_subscriptions").select("channel_id").eq("channel_id",activeVideo.owner_id).eq("subscriber_id",currentUser.id).maybeSingle();
+  const {data,error}=await sb.from("channel_subscriptions")
+   .select("channel_id")
+   .eq("channel_id",activeVideo.owner_id)
+   .eq("subscriber_id",currentUser.id)
+   .maybeSingle();
+
   if(error){
    console.error(error);
    errorFound=true;
-  }else subscribed=!!data;
+  }else{
+   subscribed=!!data;
+  }
  }
 
  btn.textContent=subscribed?"Unsubscribe":"Subscribe";
@@ -725,6 +850,7 @@ async function loadSubscribeState(){
 async function toggleSubscribe(){
  if(!currentUser){openAuth();return}
  if(!activeVideo)return;
+
  if(currentUser.id===activeVideo.owner_id){
   alert("You cannot subscribe to your own channel.");
   return;
@@ -732,19 +858,24 @@ async function toggleSubscribe(){
 
  try{
   if(subscribed){
-   const {error}=await sb.from("channel_subscriptions").delete().eq("channel_id",activeVideo.owner_id).eq("subscriber_id",currentUser.id);
+   const {error}=await sb.from("channel_subscriptions").delete()
+    .eq("channel_id",activeVideo.owner_id)
+    .eq("subscriber_id",currentUser.id);
    if(error)throw error;
   }else{
-   const {error}=await sb.from("channel_subscriptions").insert({channel_id:activeVideo.owner_id,subscriber_id:currentUser.id});
+   const {error}=await sb.from("channel_subscriptions").insert({
+    channel_id:activeVideo.owner_id,
+    subscriber_id:currentUser.id
+   });
    if(error&&error.code!=="23505")throw error;
   }
+
   await loadSubscribeState();
  }catch(e){
   alert("Subscribe update failed: "+e.message);
  }
 }
 
-/* Load comments and show the real commenter profile photo and channel name. */
 async function loadComments(){
  if(!activeVideo)return;
 
@@ -792,6 +923,7 @@ async function loadComments(){
 
 async function submitComment(e,isShort){
  e.preventDefault();
+
  if(!currentUser){openAuth();return}
 
  const input=$(isShort?"shortCommentInput":"commentInput");
@@ -801,6 +933,7 @@ async function submitComment(e,isShort){
 
  const videoId=activeVideo.id;
  const submitBtn=e.submitter;
+
  if(submitBtn)submitBtn.disabled=true;
 
  try{
@@ -813,6 +946,7 @@ async function submitComment(e,isShort){
   if(error)throw error;
 
   input.value="";
+
   if(activeVideo?.id===videoId)await loadComments();
  }catch(error){
   alert("Comment failed: "+error.message);
@@ -833,7 +967,10 @@ async function renderProfile(){
   return;
  }
 
- const {data,error}=await sb.from("channel_profiles").select("*").eq("user_id",currentUser.id).maybeSingle();
+ const {data,error}=await sb.from("channel_profiles")
+  .select("*")
+  .eq("user_id",currentUser.id)
+  .maybeSingle();
 
  if(error){
   box.textContent=error.message;
@@ -852,28 +989,40 @@ async function renderProfile(){
  const bn=channelProfile.banner_path?publicUrl(channelProfile.banner_path,MEDIA_BUCKET):"";
 
  box.innerHTML=`<div class="profile-banner" style="${bn?`background-image:url('${bn}')`:""}"></div>
- <div class="channel-head"><img class="channel-pic" src="${av||"https://placehold.co/100?text=BD"}"><div><b>${esc(channelProfile.channel_name)}</b><div class="meta">${esc(currentUser.email)}</div></div></div>
+ <div class="channel-head">
+  <img class="channel-pic" src="${av||"https://placehold.co/100?text=BD"}">
+  <div><b>${esc(channelProfile.channel_name)}</b><div class="meta">${esc(currentUser.email)}</div></div>
+ </div>
  <form id="profileForm">
- <label class="field"><span>Channel name</span><input id="channelName" maxlength="60" required value="${esc(channelProfile.channel_name)}"></label>
- <label class="field"><span>Bio</span><textarea id="channelBio" maxlength="500">${esc(channelProfile.bio||"")}</textarea></label>
- <label class="field"><span>Profile photo</span><input id="avatarFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
- <label class="field"><span>Channel banner</span><input id="bannerFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
- <button class="btn red">Save profile</button><div id="profileStatus" class="status"></div></form>
+  <label class="field"><span>Channel name</span><input id="channelName" maxlength="60" required value="${esc(channelProfile.channel_name)}"></label>
+  <label class="field"><span>Bio</span><textarea id="channelBio" maxlength="500">${esc(channelProfile.bio||"")}</textarea></label>
+  <label class="field"><span>Profile photo</span><input id="avatarFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
+  <label class="field"><span>Channel banner</span><input id="bannerFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
+  <button class="btn red">Save profile</button><div id="profileStatus" class="status"></div>
+ </form>
  ${isAdmin()?'<p><button class="btn red" onclick="go(&quot;admin&quot;)">Admin Panel</button></p>':""}`;
 
  $("profileForm").addEventListener("submit",saveProfile);
 
- const {data:mine,error:me}=await sb.from("videos").select("*").eq("owner_id",currentUser.id).order("created_at",{ascending:false});
- $("myVideos").innerHTML=me?esc(me.message):(mine||[]).map(cardHTML).join("")||'<div class="empty">No videos uploaded yet.</div>';
+ const {data:mine,error:me}=await sb.from("videos")
+  .select("*")
+  .eq("owner_id",currentUser.id)
+  .order("created_at",{ascending:false});
+
+ $("myVideos").innerHTML=me
+  ?esc(me.message)
+  :(mine||[]).map(cardHTML).join("")||'<div class="empty">No videos uploaded yet.</div>';
 }
 
 async function saveProfile(e){
  e.preventDefault();
+
  const out=$("profileStatus");
  say(out,"Saving...");
 
  try{
-  let avatar_path=channelProfile.avatar_path,banner_path=channelProfile.banner_path;
+  let avatar_path=channelProfile.avatar_path;
+  let banner_path=channelProfile.banner_path;
 
   for(const [id,key] of [["avatarFile","avatar_path"],["bannerFile","banner_path"]]){
    const f=$(id).files[0];
@@ -884,9 +1033,14 @@ async function saveProfile(e){
 
    const ext=f.type==="image/png"?"png":f.type==="image/webp"?"webp":"jpg";
    const path=`${currentUser.id}/${key}-${Date.now()}.${ext}`;
-   const up=await sb.storage.from(MEDIA_BUCKET).upload(path,f,{contentType:f.type,upsert:false});
+
+   const up=await sb.storage.from(MEDIA_BUCKET).upload(path,f,{
+    contentType:f.type,
+    upsert:false
+   });
 
    if(up.error)throw up.error;
+
    if(key==="avatar_path")avatar_path=path;
    else banner_path=path;
   }
@@ -904,8 +1058,10 @@ async function saveProfile(e){
 
   channelProfile=row;
   profiles[currentUser.id]=row;
+
   say(out,"Profile saved","ok");
   await renderProfile();
+
  }catch(e){
   say(out,e.message,"error");
  }
@@ -915,10 +1071,18 @@ async function openChannel(uid){
  go("channel");
  $("publicChannel").innerHTML='<div class="panel">Loading...</div>';
 
- const {data:p}=await sb.from("channel_profiles").select("*").eq("user_id",uid).maybeSingle();
+ const {data:p}=await sb.from("channel_profiles")
+  .select("*")
+  .eq("user_id",uid)
+  .maybeSingle();
+
  const cp=p||{channel_name:"BD Tube Creator"};
 
- const {data:vs,error}=await sb.from("videos").select("*").eq("owner_id",uid).eq("status","published").order("created_at",{ascending:false});
+ const {data:vs,error}=await sb.from("videos")
+  .select("*")
+  .eq("owner_id",uid)
+  .eq("status","published")
+  .order("created_at",{ascending:false});
 
  if(error){
   $("publicChannel").textContent=error.message;
@@ -930,7 +1094,15 @@ async function openChannel(uid){
  const bn=cp.banner_path?publicUrl(cp.banner_path,MEDIA_BUCKET):"";
  const av=cp.avatar_path?publicUrl(cp.avatar_path,MEDIA_BUCKET):"";
 
- $("publicChannel").innerHTML=`<div class="panel"><div class="banner" style="${bn?`background-image:url('${bn}')`:""}"></div><div class="channel-head"><img class="channel-pic" src="${av||"https://placehold.co/100?text=BD"}"><div><b>${esc(cp.channel_name)}</b><div class="meta">${vs.length} videos</div></div></div><p>${esc(cp.bio||"")}</p></div>`;
+ $("publicChannel").innerHTML=`<div class="panel">
+  <div class="banner" style="${bn?`background-image:url('${bn}')`:""}"></div>
+  <div class="channel-head">
+   <img class="channel-pic" src="${av||"https://placehold.co/100?text=BD"}">
+   <div><b>${esc(cp.channel_name)}</b><div class="meta">${vs.length} videos</div></div>
+  </div>
+  <p>${esc(cp.bio||"")}</p>
+ </div>`;
+
  $("channelVideos").innerHTML=vs.map(cardHTML).join("")||'<div class="empty">No videos in this channel.</div>';
 }
 
@@ -942,7 +1114,9 @@ async function loadSubscriptions(){
   return;
  }
 
- const {data,error}=await sb.from("channel_subscriptions").select("channel_id").eq("subscriber_id",currentUser.id);
+ const {data,error}=await sb.from("channel_subscriptions")
+  .select("channel_id")
+  .eq("subscriber_id",currentUser.id);
 
  if(error){
   box.innerHTML=esc(error.message);
@@ -956,13 +1130,22 @@ async function loadSubscriptions(){
   return;
  }
 
- const {data:feed,error:er}=await sb.from("videos").select("*").in("owner_id",ids).eq("status","published").order("created_at",{ascending:false});
+ const {data:feed,error:er}=await sb.from("videos")
+  .select("*")
+  .in("owner_id",ids)
+  .eq("status","published")
+  .order("created_at",{ascending:false});
 
- box.innerHTML=er?esc(er.message):(feed||[]).map(cardHTML).join("")||'<div class="empty">No new videos.</div>';
+ box.innerHTML=er
+  ?esc(er.message)
+  :(feed||[]).map(cardHTML).join("")||'<div class="empty">No new videos.</div>';
 }
 
 function showAdminTab(tab,btn){
- ["adminVideos","adminComments","adminInfo"].forEach((id,i)=>$(id).classList.toggle("hidden",["videos","comments","info"][i]!==tab));
+ ["adminVideos","adminComments","adminInfo"].forEach((id,i)=>
+  $(id).classList.toggle("hidden",["videos","comments","info"][i]!==tab)
+ );
+
  document.querySelectorAll(".admin-tabs .btn").forEach(b=>b.classList.remove("red"));
  if(btn)btn.classList.add("red");
 }
@@ -1000,9 +1183,23 @@ async function loadAdmin(){
 
  say($("adminStatus"),"Dashboard updated","ok");
 
- box.innerHTML=all.map(v=>`<article class="panel"><b>${esc(v.title)}</b><p class="meta">Status: ${esc(v.status)} · Creator: ${esc(v.owner_id)}</p><div class="actionsrow"><button class="btn" onclick="setVideoStatus('${v.id}','published')">Publish</button><button class="btn" onclick="setVideoStatus('${v.id}','hidden')">Hide</button><button class="btn" onclick="deleteVideo('${v.id}')">Delete</button></div></article>`).join("")||'<div class="empty">No videos.</div>';
+ box.innerHTML=all.map(v=>`<article class="panel">
+  <b>${esc(v.title)}</b>
+  <p class="meta">Status: ${esc(v.status)} · Creator: ${esc(v.owner_id)}</p>
+  <div class="actionsrow">
+   <button class="btn" onclick="setVideoStatus('${v.id}','published')">Publish</button>
+   <button class="btn" onclick="setVideoStatus('${v.id}','hidden')">Hide</button>
+   <button class="btn" onclick="deleteVideo('${v.id}')">Delete</button>
+  </div>
+ </article>`).join("")||'<div class="empty">No videos.</div>';
 
- $("adminComments").innerHTML=cr.error?esc(cr.error.message):(cr.data||[]).map(c=>`<article class="panel"><p>${esc(c.body)}</p><div class="meta">${esc(c.user_id)}</div><button class="btn" onclick="adminDeleteComment('${c.id}')">Delete comment</button></article>`).join("")||'<div class="empty">No comments.</div>';
+ $("adminComments").innerHTML=cr.error
+  ?esc(cr.error.message)
+  :(cr.data||[]).map(c=>`<article class="panel">
+   <p>${esc(c.body)}</p>
+   <div class="meta">${esc(c.user_id)}</div>
+   <button class="btn" onclick="adminDeleteComment('${c.id}')">Delete comment</button>
+  </article>`).join("")||'<div class="empty">No comments.</div>';
 }
 
 async function adminDeleteComment(id){
@@ -1060,7 +1257,11 @@ $("authForm").addEventListener("submit",async e=>{
  const password=$("authPassword").value;
 
  const r=authMode==="signup"
-  ?await sb.auth.signUp({email,password,options:{data:{channel_name:$("authName").value.trim()||email.split("@")[0]}}})
+  ?await sb.auth.signUp({
+   email,
+   password,
+   options:{data:{channel_name:$("authName").value.trim()||email.split("@")[0]}}
+  })
   :await sb.auth.signInWithPassword({email,password});
 
  if(r.error){
@@ -1083,12 +1284,16 @@ function readDuration(file){
  return new Promise((resolve,reject)=>{
   const v=document.createElement("video");
   const url=URL.createObjectURL(file);
+
   v.preload="metadata";
 
   v.onloadedmetadata=()=>{
    const d=Math.ceil(v.duration);
    URL.revokeObjectURL(url);
-   Number.isFinite(d)&&d>0?resolve(d):reject(Error("Could not read video duration"));
+
+   Number.isFinite(d)&&d>0
+    ?resolve(d)
+    :reject(Error("Could not read video duration"));
   };
 
   v.onerror=()=>{
@@ -1103,10 +1308,7 @@ function readDuration(file){
 $("uploadForm").addEventListener("submit",async e=>{
  e.preventDefault();
 
- if(!currentUser){
-  openAuth();
-  return;
- }
+ if(!currentUser){openAuth();return}
 
  const f=$("videoFile").files[0];
  const thumb=$("thumbFile").files[0];
@@ -1128,14 +1330,19 @@ $("uploadForm").addEventListener("submit",async e=>{
 
   const duration=await readDuration(f);
 
-  if(type==="short"&&duration>180)throw Error("Shorts can be up to 3 minutes");
+  if(type==="short"&&duration>180){
+   throw Error("Shorts can be up to 3 minutes");
+  }
 
   const safe=f.name.replace(/[^a-zA-Z0-9.-]/g,"_");
   const path=`${currentUser.id}/${Date.now()}-${safe}`;
 
   say($("uploadStatus"),"Uploading video...");
 
-  const up=await sb.storage.from(VIDEO_BUCKET).upload(path,f,{upsert:false,contentType:f.type});
+  const up=await sb.storage.from(VIDEO_BUCKET).upload(path,f,{
+   upsert:false,
+   contentType:f.type
+  });
 
   if(up.error)throw up.error;
 
@@ -1143,7 +1350,11 @@ $("uploadForm").addEventListener("submit",async e=>{
 
   if(thumb){
    const tp=`${currentUser.id}/${Date.now()}-${thumb.name.replace(/[^a-zA-Z0-9._-]/g,"_")}`;
-   const tu=await sb.storage.from(VIDEO_BUCKET).upload(tp,thumb,{upsert:false,contentType:thumb.type});
+
+   const tu=await sb.storage.from(VIDEO_BUCKET).upload(tp,thumb,{
+    upsert:false,
+    contentType:thumb.type
+   });
 
    if(tu.error)throw tu.error;
    thumbnail_path=tp;
@@ -1177,7 +1388,10 @@ $("uploadForm").addEventListener("submit",async e=>{
  }
 });
 
-document.querySelectorAll("[data-cat]").forEach(b=>b.addEventListener("click",()=>chooseCategory(b.dataset.cat)));
+document.querySelectorAll("[data-cat]").forEach(b=>
+ b.addEventListener("click",()=>chooseCategory(b.dataset.cat))
+);
+
 $("search").addEventListener("input",renderFeed);
 
 function runSearch(){
@@ -1211,12 +1425,13 @@ init().then(()=>{
  "Save profile":"প্রোফাইল সেভ করুন","Publish":"প্রকাশ করুন","Hide":"লুকান","Delete":"মুছুন",
  "Manage videos":"ভিডিও ম্যানেজ","Manage comments":"কমেন্ট ম্যানেজ",
  "System info":"সিস্টেম তথ্য","No related videos yet.":"এখনো সম্পর্কিত ভিডিও নেই।",
- "No related Shorts yet.":"এখনো সম্পর্কিত Shorts নেই।",
- "Send":"পাঠান","Write a comment...":"মন্তব্য লিখুন...","No comments yet. Be the first to comment!":"এখনো কোনো মন্তব্য নেই। প্রথম মন্তব্য করুন!"
+ "No related Shorts yet.":"এখনো সম্পর্কিত Shorts নেই।","Send":"পাঠান",
+ "Write a comment...":"মন্তব্য লিখুন...","No comments yet. Be the first to comment!":"এখনো কোনো মন্তব্য নেই। প্রথম মন্তব্য করুন!"
  };
 
  const reverse=Object.fromEntries(Object.entries(dictionary).map(([a,b])=>[b,a]));
  const selector=$("bdLanguageSelect");
+
  if(!selector)return;
 
  const originals=new WeakMap();
@@ -1238,10 +1453,12 @@ init().then(()=>{
    }else{
     node.nodeValue=original;
    }
+
    return;
   }
 
   if(node.nodeType!==Node.ELEMENT_NODE||node.id==="bdLanguageSettings")return;
+
   [...node.childNodes].forEach(n=>translate(n,lang));
  }
 
@@ -1250,7 +1467,9 @@ init().then(()=>{
   document.documentElement.lang=lang;
   selector.value=lang;
 
-  try{localStorage.setItem("bdtube-language",lang)}catch(e){}
+  try{
+   localStorage.setItem("bdtube-language",lang);
+  }catch(e){}
 
   translate(document.body,lang);
  }
@@ -1258,11 +1477,16 @@ init().then(()=>{
  selector.addEventListener("change",()=>apply(selector.value));
 
  let saved="en";
- try{saved=localStorage.getItem("bdtube-language")||"en"}catch(e){}
+
+ try{
+  saved=localStorage.getItem("bdtube-language")||"en";
+ }catch(e){}
 
  apply(saved);
 
- new MutationObserver(()=>translate(document.body,selector.value)).observe(document.body,{childList:true,subtree:true});
+ new MutationObserver(()=>{
+  translate(document.body,selector.value);
+ }).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
 
@@ -1291,7 +1515,9 @@ async function installBDTube(){
 }
 
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
- window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(e=>console.warn("PWA:",e)));
+ window.addEventListener("load",()=>{
+  navigator.serviceWorker.register("./sw.js").catch(e=>console.warn("PWA:",e));
+ });
 }
 </script>
 </body>

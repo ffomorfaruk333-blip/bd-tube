@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="bn">
+<html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#f97316"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-192.png"><title>BD Tube — ভিডিও দেখুন ও শেয়ার করুন</title>
+<meta name="theme-color" content="#f97316"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-192.png"><title>BD Tube — Watch and Share Videos</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--bg:#ffffff;--ink:#202124;--muted:#737373;--line:#f0e3d8;--soft:#fff7f1;--red:#f97316;--red-dark:#ea580c;--radius:14px}
@@ -46,7 +46,7 @@
 <label class="field"><span><input id="allowDownload" type="checkbox" style="width:auto;margin-right:8px">এই ভিডিও ডাউনলোড করার অনুমতি দিন</span></label>
 <p class="hint">সর্বোচ্চ ভিডিও সাইজ ৫০০ MB। নিজের বা অনুমতিপ্রাপ্ত ভিডিও আপলোড করুন।</p><button class="btn red" id="uploadBtn">ভিডিও আপলোড করুন</button><div id="uploadStatus" class="status"></div></form></div></section>
 <section id="profile" class="page"><div class="heading"><h1>Your channel</h1><button class="btn" id="profileAuthBtn" onclick="currentUser?signOut():openAuth()">Login</button></div><div id="profilePanel" class="panel">Login করুন।</div>
-<div class="language-panel" id="bdLanguageSettings"><h3>🌐 Language / ভাষা</h3><p>Choose your preferred language / আপনার পছন্দের ভাষা বেছে নিন</p><select id="bdLanguageSelect" aria-label="Language"><option value="bn">বাংলা (Bangla)</option><option value="en">English</option></select></div>
+<div class="language-panel" id="bdLanguageSettings"><h3>🌐 Language / ভাষা</h3><p>Choose your preferred language / আপনার পছন্দের ভাষা বেছে নিন</p><select id="bdLanguageSelect" aria-label="Language"><option value="en">English</option><option value="bn">বাংলা (Bangla)</option></select></div>
 <h2>আপনার ভিডিও</h2><div id="myVideos" class="grid"></div></section>
 <section id="channel" class="page"><div class="heading"><h1>Channel</h1><button class="btn" onclick="go('home')">Home</button></div><div id="publicChannel"></div><div id="channelVideos" class="grid"></div></section>
 <section id="admin" class="page">
@@ -155,7 +155,28 @@ const shared=new URLSearchParams(location.hash.slice(1)).get("video");init().the
     "অ্যাকাউন্ট দেখতে":"To view your account","প্রোফাইল সেভ হয়েছে":"Profile saved",
     "ভিডিও যাচাই হচ্ছে…":"Checking video...","ভিডিও আপলোড হচ্ছে…":"Uploading video...",
     "ভিডিও সর্বোচ্চ ৫০০ MB হতে পারবে":"Video size cannot exceed 500 MB",
-    "Shorts সর্বোচ্চ ৩ মিনিট":"Shorts can be up to 3 minutes"
+    "Shorts সর্বোচ্চ ৩ মিনিট":"Shorts can be up to 3 minutes",
+    "BD Tube — ভিডিও দেখুন ও শেয়ার করুন":"BD Tube — Watch and Share Videos",
+    "সর্বোচ্চ ভিডিও সাইজ ৫০০ MB। নিজের বা অনুমতিপ্রাপ্ত ভিডিও আপলোড করুন।":"Maximum video size is 500 MB. Upload your own or permitted videos.",
+    "এই প্যানেলের UI-তে ইমেইল যাচাই করা হয়। বাস্তব নিরাপত্তার জন্য Supabase RLS policy-তেও Admin অনুমতি বাধ্যতামূলক। ইউজার ban/delete করতে আলাদা নিরাপদ server-side function প্রয়োজন; তাই এখানে ভুয়া অপশন রাখা হয়নি।":"This panel checks the admin email in the UI. Real security must also be enforced with Supabase RLS policies. User bans and deletion require a secure server-side function, so no fake controls are shown here.",
+    "চ্যানেলের নাম":"Channel name",
+    "ছবি ৮ MB-এর কম হতে হবে":"Image must be smaller than 8 MB",
+    "JPG, PNG বা WEBP ছবি দিন":"Please use a JPG, PNG, or WEBP image",
+    "ভিডিও লোড হয়নি":"Video failed to load",
+    "এই ভিডিওর মালিক ডাউনলোডের অনুমতি দেননি।":"The creator has not allowed downloads.",
+    "লিংক কপি হয়েছে":"Link copied",
+    "শেয়ার করা যায়নি":"Could not share",
+    "এখনো কোনো মন্তব্য নেই।":"No comments yet.",
+    "মন্তব্য লিখুন...":"Write a comment...",
+    "ড্যাশবোর্ড লোড হচ্ছে…":"Loading dashboard...",
+    "ভিডিও প্রকাশিত হয়েছে":"Video published successfully",
+    "আপলোড ব্যর্থ:":"Upload failed:",
+    "ভিডিও যাচাই হচ্ছে…":"Checking video...",
+    "ভিডিও আপলোড হচ্ছে…":"Uploading video...",
+    "ভিডিও সর্বোচ্চ ৫০০ MB হতে পারবে":"Video size cannot exceed 500 MB",
+    "Shorts সর্বোচ্চ ৩ মিনিট":"Shorts can be up to 3 minutes",
+    "🌐 Language / ভাষা":"🌐 Language",
+    "Choose your preferred language / আপনার পছন্দের ভাষা বেছে নিন":"Choose your preferred language"
   };
   const reverse = Object.fromEntries(Object.entries(dictionary).map(([en,bn])=>[bn,en]));
   const selector = document.getElementById("bdLanguageSelect");
@@ -167,7 +188,7 @@ const shared=new URLSearchParams(location.hash.slice(1)).get("video");init().the
       if (skipText(node)) return;
       if (!originals.has(node)) originals.set(node,node.nodeValue);
       const original = originals.get(node), key = original.trim();
-      const translated = lang === "en" ? dictionary[key] : reverse[key];
+      const translated = lang === "bn" ? dictionary[key] : reverse[key];
       if (translated) {
         const lead = original.match(/^\s*/)?.[0] || "";
         const tail = original.match(/\s*$/)?.[0] || "";
@@ -181,21 +202,21 @@ const shared=new URLSearchParams(location.hash.slice(1)).get("video");init().the
       const keyName = "data-bd-original-" + attr;
       if (!node.hasAttribute(keyName)) node.setAttribute(keyName,node.getAttribute(attr));
       const original = node.getAttribute(keyName), key = original.trim();
-      const translated = lang === "en" ? dictionary[key] : reverse[key];
+      const translated = lang === "bn" ? dictionary[key] : reverse[key];
       node.setAttribute(attr,translated || original);
     });
     [...node.childNodes].forEach(child=>translateNode(child,lang));
   }
   function applyLanguage(lang) {
-    lang = lang === "en" ? "en" : "bn";
+    lang = lang === "bn" ? "bn" : "en";
     document.documentElement.lang = lang;
     selector.value = lang;
     try { localStorage.setItem("bdtube-language",lang); } catch(e) {}
     translateNode(document.body,lang);
   }
   selector.addEventListener("change",()=>applyLanguage(selector.value));
-  let saved = "bn";
-  try { saved = localStorage.getItem("bdtube-language") || "bn"; } catch(e) {}
+  let saved = "en";
+  try { saved = localStorage.getItem("bdtube-language") || "en"; } catch(e) {}
   applyLanguage(saved);
   const observer = new MutationObserver(()=>translateNode(document.body,selector.value));
   observer.observe(document.body,{childList:true,subtree:true});

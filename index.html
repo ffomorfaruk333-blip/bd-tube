@@ -1,117 +1,288 @@
--- BD Tube Creator Rewards: additive migration; does not delete or alter existing videos/accounts.
--- Run in Supabase SQL Editor. Requires public.is_bdtube_admin() and public.channel_profiles.
-create extension if not exists pgcrypto;
-
--- Add program selection to the existing Creator application table.
-alter table public.creator_applications
-  add column if not exists program_type text not null default 'general';
-alter table public.creator_applications
-  drop constraint if exists creator_applications_program_type_check;
-alter table public.creator_applications
-  add constraint creator_applications_program_type_check
-  check (program_type in ('general','gaming','shorts','new_creator'));
-
-create table if not exists public.creator_reward_profiles (
-  user_id uuid primary key references auth.users(id) on delete cascade,
-  total_xp integer not null default 0 check (total_xp >= 0),
-  gaming_xp integer not null default 0 check (gaming_xp >= 0),
-  shorts_xp integer not null default 0 check (shorts_xp >= 0),
-  level integer generated always as (1 + floor(total_xp / 500.0)::integer) stored,
-  verified boolean not null default false,
-  verification_label text not null default 'BD Tube Creator',
-  featured_creator boolean not null default false,
-  updated_at timestamptz not null default now()
-);
-alter table public.creator_reward_profiles enable row level security;
-drop policy if exists "BDCR public profiles read" on public.creator_reward_profiles;
-create policy "BDCR public profiles read" on public.creator_reward_profiles for select to anon,authenticated using (true);
-drop policy if exists "BDCR admin manage profiles" on public.creator_reward_profiles;
-create policy "BDCR own empty profile insert" on public.creator_reward_profiles for insert to authenticated
-  with check (user_id=auth.uid() and total_xp=0 and gaming_xp=0 and shorts_xp=0 and verified=false and featured_creator=false);
-drop policy if exists "BDCR admin manage profiles" on public.creator_reward_profiles;
-create policy "BDCR admin manage profiles" on public.creator_reward_profiles for all to authenticated using (public.is_bdtube_admin()) with check (public.is_bdtube_admin());
-grant select on public.creator_reward_profiles to anon,authenticated;
-grant insert,update,delete on public.creator_reward_profiles to authenticated;
-
-create table if not exists public.creator_achievements (
-  id text primary key,
-  title text not null,
-  description text not null default '',
-  icon text not null default '🏅',
-  xp_reward integer not null default 0 check (xp_reward >= 0),
-  active boolean not null default true
-);
-alter table public.creator_achievements enable row level security;
-drop policy if exists "BDCR achievements public read" on public.creator_achievements;
-create policy "BDCR achievements public read" on public.creator_achievements for select to anon,authenticated using (active);
-drop policy if exists "BDCR achievements admin manage" on public.creator_achievements;
-create policy "BDCR achievements admin manage" on public.creator_achievements for all to authenticated using (public.is_bdtube_admin()) with check (public.is_bdtube_admin());
-grant select on public.creator_achievements to anon,authenticated;
-grant insert,update,delete on public.creator_achievements to authenticated;
-
-create table if not exists public.creator_user_achievements (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users(id) on delete cascade,
-  achievement_id text not null references public.creator_achievements(id) on delete cascade,
-  awarded_at timestamptz not null default now(),
-  awarded_by uuid references auth.users(id) on delete set null,
-  unique(user_id,achievement_id)
-);
-alter table public.creator_user_achievements enable row level security;
-drop policy if exists "BDCR earned achievements public read" on public.creator_user_achievements;
-create policy "BDCR earned achievements public read" on public.creator_user_achievements for select to anon,authenticated using (true);
-drop policy if exists "BDCR achievements admin award" on public.creator_user_achievements;
-create policy "BDCR achievements admin award" on public.creator_user_achievements for all to authenticated using (public.is_bdtube_admin()) with check (public.is_bdtube_admin());
-grant select on public.creator_user_achievements to anon,authenticated;
-grant insert,update,delete on public.creator_user_achievements to authenticated;
-
-create table if not exists public.creator_reward_settings (
-  id integer primary key check (id=1),
-  program_enabled boolean not null default true,
-  gaming_program_enabled boolean not null default true,
-  shorts_program_enabled boolean not null default true,
-  new_creator_program_enabled boolean not null default true,
-  min_subscribers integer not null default 500 check (min_subscribers >= 0),
-  min_watch_hours integer not null default 3000 check (min_watch_hours >= 0),
-  min_shorts_views bigint not null default 500000 check (min_shorts_views >= 0),
-  updated_at timestamptz not null default now()
-);
-alter table public.creator_reward_settings enable row level security;
-drop policy if exists "BDCR settings read" on public.creator_reward_settings;
-create policy "BDCR settings read" on public.creator_reward_settings for select to anon,authenticated using (true);
-drop policy if exists "BDCR settings admin manage" on public.creator_reward_settings;
-create policy "BDCR settings admin manage" on public.creator_reward_settings for all to authenticated using (public.is_bdtube_admin()) with check (public.is_bdtube_admin());
-grant select on public.creator_reward_settings to anon,authenticated;
-grant insert,update,delete on public.creator_reward_settings to authenticated;
-
-insert into public.creator_achievements(id,title,description,icon,xp_reward) values
- ('first_upload','প্রথম প্রকাশ','প্রথম ভিডিও প্রকাশের স্বীকৃতি','🎬',50),
- ('gaming_creator','Gaming Creator','Gaming কনটেন্ট নির্মাতার স্বীকৃতি','🎮',100),
- ('shorts_creator','Shorts Creator','Shorts নির্মাতার স্বীকৃতি','⚡',100),
- ('community_star','Community Star','দর্শক কমিউনিটিতে ইতিবাচক অবদানের স্বীকৃতি','🌟',150),
- ('consistent_creator','Consistent Creator','নিয়মিত কনটেন্ট প্রকাশের স্বীকৃতি','🔥',200),
- ('verified_creator','Verified Creator','BD Tube কর্তৃক যাচাইকৃত চ্যানেল','✓',250)
-on conflict (id) do nothing;
-insert into public.creator_reward_settings(id) values(1) on conflict(id) do nothing;
-
--- Public leaderboard contains points/levels only; it does not invent views or earnings.
-create or replace view public.bdtube_creator_leaderboard
-with (security_invoker = true) as
-select rp.user_id,
-       coalesce(cp.channel_name, 'BD Tube Creator') as channel_name,
-       cp.avatar_path,
-       rp.total_xp,
-       rp.gaming_xp,
-       rp.shorts_xp,
-       rp.level,
-       rp.verified,
-       rp.featured_creator
-from public.creator_reward_profiles rp
-left join public.channel_profiles cp on cp.user_id = rp.user_id;
-grant select on public.bdtube_creator_leaderboard to anon,authenticated;
-
-create index if not exists bdcr_leaderboard_xp_idx on public.creator_reward_profiles(total_xp desc);
-create index if not exists bdcr_user_achievements_user_idx on public.creator_user_achievements(user_id,awarded_at desc);
-create index if not exists bdcr_apps_program_idx on public.creator_applications(program_type,status,created_at desc);
-
-select 'BD Tube Creator Rewards tables and policies are ready' as result;
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f97316"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192%284%29.png"><title>BD Tube — Watch and Share Videos</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#ffffff;--ink:#202124;--muted:#737373;--line:#f0e3d8;--soft:#fff7f1;--red:#f97316;--red-dark:#ea580c;--radius:14px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,Arial,sans-serif}button,input,textarea,select{font:inherit}button{cursor:pointer}a{color:inherit;text-decoration:none}
+.top{height:62px;position:sticky;top:0;z-index:20;background:#ffffffed;backdrop-filter:blur(12px);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:18px;padding:0 max(14px,calc((100% - 1440px)/2))}
+.brand{font-size:21px;font-weight:900;white-space:nowrap;display:flex;align-items:center;gap:8px}.brandmark{background:var(--red);color:white;border-radius:8px;padding:2px 8px;font-size:15px}
+.search{position:relative;display:flex;max-width:620px;flex:1;margin:auto}.search input{width:100%;border:1px solid #ccc;border-radius:24px 0 0 24px;padding:10px 16px;outline:0}.search button{border:1px solid #ccc;border-left:0;border-radius:0 24px 24px 0;background:var(--soft);padding:0 18px}.actions{display:flex;gap:8px;align-items:center}
+.btn{border:1px solid var(--line);background:white;border-radius:9px;padding:9px 13px;font-weight:650;color:#292929}.btn:hover{background:var(--soft)}.btn.red{background:var(--red);border-color:var(--red);color:white}.btn.red:hover{background:var(--red-dark)}.avatar{width:36px;height:36px;border-radius:50%;border:0;background:#eee;overflow:hidden;font-weight:800}.avatar img{width:100%;height:100%;object-fit:cover}
+.layout{max-width:1440px;margin:auto;display:grid;grid-template-columns:215px minmax(0,1fr);gap:24px;padding:20px 18px 90px}.side{position:sticky;top:80px;height:max-content}.side button{display:flex;gap:14px;align-items:center;width:100%;padding:11px 14px;border:0;border-radius:10px;background:white;text-align:left;font-weight:600;color:#444}.side button.active,.side button:hover{background:var(--soft);color:var(--red-dark)}.side hr{border:0;border-top:1px solid var(--line);margin:12px 0}.content{min-width:0}.page{display:none}.page.active{display:block}.heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 18px}.heading h1{font-size:25px;margin:0;letter-spacing:-.5px}.muted,.meta,.hint{color:var(--muted);font-size:12px}.chips{display:flex;gap:8px;overflow:auto;padding:0 0 18px}.chip{border:0;border-radius:8px;background:var(--soft);padding:8px 14px;white-space:nowrap}.chip.active{background:var(--red);color:white}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:25px 17px}.card{min-width:0}.thumb{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;overflow:hidden;background:#eee;padding:0;position:relative}.thumb img{width:100%;height:100%;object-fit:cover}.thumb .fallback{height:100%;display:grid;place-items:center;color:#777;font-size:30px}.vrow{display:flex;gap:10px;padding-top:10px}.creator{width:38px;height:38px;flex:0 0 38px;border-radius:50%;overflow:hidden;background:#eee;display:grid;place-items:center;font-weight:800;border:0;padding:0}.creator img{width:100%;height:100%;object-fit:cover}.vtitle{font-weight:750;margin:0 0 5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.empty{grid-column:1/-1;padding:45px 15px;text-align:center;color:var(--muted);border:1px dashed #ddd;border-radius:12px}.empty b{display:block;color:#333;font-size:17px;margin-bottom:5px}
+.formbox,.panel{max-width:780px;border:1px solid var(--line);border-radius:14px;padding:20px;background:white}.field{display:block;margin:14px 0}.field span{display:block;font-weight:650;margin-bottom:6px}.field input,.field textarea,.field select{width:100%;padding:11px;border:1px solid #ddd;border-radius:9px;background:white}.field textarea{min-height:95px;resize:vertical}.status{font-size:13px;margin-top:10px;color:#555}.status.error{color:#b42318}.status.ok{color:#16834b}.hidden{display:none!important}
+.mobile-nav{display:none}.banner{height:160px;border-radius:12px;background:#eee center/cover no-repeat}.channel-head{display:flex;gap:14px;align-items:center;margin:-35px 0 16px;padding-left:15px}.channel-pic{width:82px;height:82px;border-radius:50%;border:4px solid white;background:#eee;object-fit:cover}.modal{position:fixed;inset:0;background:#000b;z-index:50;display:none;place-items:center;padding:15px}.modal.open{display:grid}.modalbox{width:min(900px,100%);max-height:94vh;overflow:auto;background:white;border-radius:15px;padding:18px}.modalbox.narrow{width:min(440px,100%)}.modalhead{display:flex;justify-content:space-between;align-items:center;gap:10px}.modalhead h2{margin:0;font-size:19px}.player{width:100%;max-height:65vh;background:#000;border-radius:10px}.watchinfo{padding:14px 0}.watchinfo h2{margin:0 0 6px}.actionsrow{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.comment{padding:10px;background:#f7f7f7;border-radius:9px;margin:8px 0}.comment small{color:var(--muted)}.admin-stats{grid-template-columns:repeat(3,minmax(0,1fr));margin:15px 0}.admin-stats .panel{max-width:none;padding:15px}.admin-stats h2{font-size:25px;margin:5px 0 0}.admin-list{display:grid;gap:10px}.admin-list .panel{max-width:none}.admin-tabs{margin:18px 0;gap:7px}.admin-tabs .btn{font-size:13px}.admin-list .panel{max-width:none}.admin-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.admin-toolbar input,.admin-toolbar select{padding:9px;border:1px solid #ddd;border-radius:8px;min-width:150px}.admin-kpi{font-size:12px;color:var(--muted)}.admin-empty{padding:18px;border:1px dashed #ddd;border-radius:10px;color:var(--muted)}.profile-banner{height:150px;border-radius:10px;background:#eee center/cover}
+.language-panel{max-width:780px;margin:18px 0;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--soft)}
+.language-panel h3{margin:0 0 5px;font-size:16px}.language-panel p{margin:0 0 10px;color:var(--muted);font-size:12px}.language-panel select{width:100%;padding:11px;border:1px solid #ddd;border-radius:9px;background:#fff}
+@media(max-width:1050px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.layout{grid-template-columns:185px 1fr}}
+@media(max-width:700px){.admin-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.top{height:56px;padding:0 10px;gap:9px}.brand{font-size:17px}.search input{min-width:0;padding:9px 10px}.search button{padding:0 12px}.actions .desktop{display:none}.layout{display:block;padding:15px 12px 90px}.side{display:none}.grid{grid-template-columns:1fr;gap:22px}.heading h1{font-size:22px}.mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:30;background:#fffffff2;border-top:1px solid var(--line);padding:7px 2px calc(7px + env(safe-area-inset-bottom));justify-content:space-around}.mobile-nav button{border:0;background:none;display:grid;justify-items:center;gap:2px;font-size:10px;color:#666;flex:1}.mobile-nav button b{font-size:18px}.mobile-nav button.active{color:var(--red)}.formbox,.panel{padding:15px}.banner{height:115px}}
+</style>
+</head>
+<body>
+<header class="top">
+<a class="brand" href="#" onclick="go('home');return false"><span class="brandmark">▶</span> BD Tube</a>
+<div class="search"><input id="search" placeholder="ভিডিও বা চ্যানেল খুঁজুন..." autocomplete="off"><button onclick="runSearch()">⌕</button></div>
+<div class="actions"><button class="btn desktop" id="loginTop" onclick="currentUser?go('profile'):openAuth()">Login</button><button class="btn red desktop" onclick="go('upload')">＋ Upload</button><button class="btn hidden" id="installAppBtn" onclick="installBDTube()">Install App</button><button class="avatar" id="userAvatar" onclick="go('profile')">?</button></div>
+</header>
+<div class="layout">
+<aside class="side">
+<button data-page="home" class="active" onclick="go('home')">⌂　 Home</button><button data-page="shorts" onclick="go('shorts')">▣　 Shorts</button><button data-page="explore" onclick="go('explore')">⌕　 Explore</button><hr>
+<button data-page="subscriptions" onclick="go('subscriptions')">♧　 Subscriptions</button><button data-page="upload" onclick="go('upload')">＋　 Upload</button><button data-page="profile" onclick="go('profile')">◉　 Your channel</button><button id="adminNav" class="hidden" data-page="admin" onclick="go(&quot;admin&quot;)">⚙　 Admin</button>
+</aside>
+<main class="content">
+<section id="home" class="page active"><div class="heading"><div><h1>Discover videos</h1><div class="muted">আপনার পছন্দের ভিডিও দেখুন</div></div><span class="muted" id="feedCount"></span></div>
+<div class="chips"><button class="chip active" data-cat="All">সব</button><button class="chip" data-cat="Gaming">Gaming</button><button class="chip" data-cat="Anime">Anime</button><button class="chip" data-cat="Music">Music</button><button class="chip" data-cat="Education">Education</button><button class="chip" data-cat="Other">Other</button></div><div id="videoGrid" class="grid"><div class="empty">ভিডিও লোড হচ্ছে…</div></div></section>
+<section id="shorts" class="page"><div class="heading"><h1>Shorts</h1></div><div id="shortsGrid" class="grid"></div></section>
+<section id="explore" class="page"><div class="heading"><h1>Explore</h1></div><div class="chips"><button class="chip" onclick="chooseCategory('Gaming')">Gaming</button><button class="chip" onclick="chooseCategory('Anime')">Anime</button><button class="chip" onclick="chooseCategory('Music')">Music</button><button class="chip" onclick="chooseCategory('Education')">Education</button></div></section>
+<section id="subscriptions" class="page"><div class="heading"><h1>Subscriptions</h1></div><div id="subscriptionFeed" class="grid"></div></section>
+<section id="upload" class="page"><div class="heading"><h1>Upload video</h1></div><div class="formbox"><form id="uploadForm">
+<label class="field"><span>ভিডিওর নাম *</span><input id="title" maxlength="120" required></label><label class="field"><span>বর্ণনা</span><textarea id="description" maxlength="5000"></textarea></label>
+<label class="field"><span>ক্যাটাগরি</span><select id="category"><option>Other</option><option>Gaming</option><option>Anime</option><option>Music</option><option>Education</option></select></label>
+<label class="field"><span>ভিডিওর ধরন</span><select id="videoType"><option value="long">Long Video</option><option value="short">Shorts</option></select></label>
+<label class="field"><span>ভিডিও ফাইল *</span><input id="videoFile" type="file" accept="video/mp4,video/webm,video/quicktime" required></label><label class="field"><span>Thumbnail (ঐচ্ছিক)</span><input id="thumbFile" type="file" accept="image/jpeg,image/png,image/webp"></label>
+<label class="field"><span><input id="allowDownload" type="checkbox" style="width:auto;margin-right:8px">এই ভিডিও ডাউনলোড করার অনুমতি দিন</span></label>
+<p class="hint">সর্বোচ্চ ভিডিও সাইজ ৫০০ MB। নিজের বা অনুমতিপ্রাপ্ত ভিডিও আপলোড করুন।</p><button class="btn red" id="uploadBtn">ভিডিও আপলোড করুন</button><div id="uploadStatus" class="status"></div></form></div></section>
+<section id="profile" class="page"><div class="heading"><h1>Your channel</h1><button class="btn" id="profileAuthBtn" onclick="currentUser?signOut():openAuth()">Login</button></div><div id="profilePanel" class="panel">Login করুন।</div>
+<div class="language-panel" id="bdLanguageSettings"><h3>🌐 Language / ভাষা</h3><p>Choose your preferred language / আপনার পছন্দের ভাষা বেছে নিন</p><select id="bdLanguageSelect" aria-label="Language"><option value="en">English</option><option value="bn">বাংলা (Bangla)</option></select></div>
+<h2>আপনার ভিডিও</h2><div id="myVideos" class="grid"></div></section>
+<section id="channel" class="page"><div class="heading"><h1>Channel</h1><button class="btn" onclick="go('home')">Home</button></div><div id="publicChannel"></div><div id="channelVideos" class="grid"></div></section>
+<section id="admin" class="page">
+<div class="heading"><div><h1>Admin Dashboard</h1><div class="muted">BD Tube পরিচালনা কেন্দ্র</div></div><button class="btn" onclick="loadAdmin()">↻ Refresh</button></div>
+<div id="adminStatus" class="status"></div>
+<div class="grid admin-stats" id="adminStats">
+<div class="panel"><div class="muted">মোট ভিডিও</div><h2 id="statVideos">—</h2></div><div class="panel"><div class="muted">প্রকাশিত ভিডিও</div><h2 id="statPublished">—</h2></div><div class="panel"><div class="muted">Hidden ভিডিও</div><h2 id="statHidden">—</h2></div><div class="panel"><div class="muted">মোট লাইক</div><h2 id="statLikes">—</h2></div><div class="panel"><div class="muted">মোট কমেন্ট</div><h2 id="statComments">—</h2></div><div class="panel"><div class="muted">মোট Subscribe</div><h2 id="statSubs">—</h2></div></div>
+<div class="actionsrow admin-tabs">
+<button class="btn red" onclick="showAdminTab('videos',this)">🎬 ভিডিও</button>
+<button class="btn" onclick="showAdminTab('comments',this)">💬 কমেন্ট</button>
+<button class="btn" onclick="showAdminTab('reports',this)">🚩 রিপোর্ট</button>
+<button class="btn" onclick="showAdminTab('creators',this)">🌟 Creator আবেদন</button>
+<button class="btn" onclick="showAdminTab('settings',this)">⚙️ সেটিংস</button>
+<button class="btn" onclick="showAdminTab('info',this)">ℹ️ তথ্য</button>
+</div>
+<div id="adminVideos" class="admin-list"></div>
+<div id="adminComments" class="admin-list hidden"></div>
+<div id="adminReports" class="admin-list hidden"></div>
+<div id="adminCreators" class="admin-list hidden"></div>
+<div id="adminSettings" class="admin-list hidden"></div>
+<div id="adminInfo" class="panel hidden"><h3>Admin নিরাপত্তা</h3><p>Admin account: <b>mromorvai918@gmail.com</b></p><p class="hint">Admin অনুমতি Supabase-এর <code>is_bdtube_admin()</code> RPC দিয়ে যাচাই করা হয়। এই প্যানেল শুধু অনুমোদিত Admin অ্যাকাউন্টে দেখা যাবে। Auth user ban/delete এবং Creator payout-এর জন্য নিরাপদ server-side function প্রয়োজন; এখানে ভুয়া বাটন রাখা হয়নি।</p></div>
+</section>
+</main></div>
+<nav class="mobile-nav"><button data-page="home" class="active" onclick="go('home')"><b>⌂</b>Home</button><button data-page="shorts" onclick="go('shorts')"><b>▣</b>Shorts</button><button data-page="upload" onclick="go('upload')"><b>＋</b>Upload</button><button data-page="subscriptions" onclick="go('subscriptions')"><b>♧</b>Subs</button><button data-page="profile" onclick="go('profile')"><b>◉</b>Profile</button></nav>
+<div class="modal" id="authModal"><div class="modalbox narrow"><div class="modalhead"><h2 id="authTitle">Login</h2><button class="btn" onclick="closeAuth()">✕</button></div><form id="authForm"><label class="field"><span>Email</span><input id="authEmail" type="email" required></label><label class="field"><span>Password</span><input id="authPassword" type="password" minlength="6" required></label><label class="field hidden" id="nameField"><span>Channel name</span><input id="authName" maxlength="60"></label><button class="btn red" id="authSubmit">Login</button><p class="hint" id="authSwitch">নতুন? <a href="#" onclick="toggleAuthMode();return false">Create account</a></p><div id="authStatus" class="status"></div></form></div></div>
+<div class="modal" id="watchModal"><div class="modalbox"><div class="modalhead"><b>BD Tube</b><button class="btn" onclick="closeWatch()">✕</button></div><video id="watchPlayer" class="player" controls playsinline></video><div class="watchinfo"><h2 id="watchTitle"></h2><div class="meta" id="watchMeta"></div><p id="watchDescription"></p><div class="actionsrow"><button class="btn" id="likeBtn" onclick="toggleLike()">♡ Like</button><span class="meta" id="likeCount"></span><button class="btn" onclick="shareCurrentVideo()">↗ Share</button><button class="btn" id="downloadVideoBtn" onclick="downloadCurrentVideo()">⬇ Download</button></div><div class="actionsrow"><div class="creator" id="watchAvatar">B</div><b id="watchChannelName">Creator</b><button class="btn red" id="subscribeBtn" onclick="toggleSubscribe()">Subscribe</button></div><hr><h3>Comments</h3><form id="commentForm"><textarea id="commentInput" maxlength="1000" placeholder="মন্তব্য লিখুন..." style="width:100%;min-height:65px;padding:10px;border:1px solid #ddd;border-radius:9px"></textarea><button class="btn red" style="margin-top:8px">Comment</button></form><div id="commentList"></div></div></div></div>
+<script>
+const SUPABASE_URL="https://lkucknohutrpumlipzae.supabase.co";
+const SUPABASE_ANON_KEY="sb_publishable__HkrqPL9ZFYBVK51_B8WnQ_WvtLuQuV";
+const VIDEO_BUCKET="bdtube-videos",MEDIA_BUCKET="bdtube-media";
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let currentUser=null,adminVerified=false,videos=[],profiles={},categoryFilter="All",activeVideo=null,likedVideoIds=new Set(),likeCounts={},subscribed=false,authMode="login",channelProfile=null;
+const isAdmin=()=>!!currentUser&&adminVerified;
+async function verifyAdmin(){
+  adminVerified=false;
+  if(!currentUser)return false;
+  try{
+    const {data,error}=await sb.rpc("is_bdtube_admin");
+    if(error)throw error;
+    adminVerified=data===true;
+    return adminVerified;
+  }catch(error){
+    console.error("BD Tube admin verification failed:",error);
+    adminVerified=false;
+    return false;
+  }
+}
+const publicUrl=(p,b=VIDEO_BUCKET)=>p?sb.storage.from(b).getPublicUrl(p).data.publicUrl:"";
+function say(el,msg,type=""){el.textContent=msg;el.className="status "+type}
+function go(id){document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id===id));document.querySelectorAll("[data-page]").forEach(x=>x.classList.toggle("active",x.dataset.page===id));if(id==="profile")renderProfile();if(id==="subscriptions")loadSubscriptions();if(id==="admin")loadAdmin();window.scrollTo(0,0)}
+function chooseCategory(c){categoryFilter=c;document.querySelectorAll("[data-cat]").forEach(x=>x.classList.toggle("active",x.dataset.cat===c));go("home");renderFeed()}
+function openAuth(){ $("authModal").classList.add("open") }function closeAuth(){$("authModal").classList.remove("open")}
+function toggleAuthMode(){authMode=authMode==="login"?"signup":"login";$("authTitle").textContent=authMode==="login"?"Login":"Create account";$("authSubmit").textContent=authMode==="login"?"Login":"Sign up";$("nameField").classList.toggle("hidden",authMode==="login");$("authSwitch").innerHTML=authMode==="login"?'নতুন? <a href="#" onclick="toggleAuthMode();return false">Create account</a>':'আগে অ্যাকাউন্ট আছে? <a href="#" onclick="toggleAuthMode();return false">Login</a>'}
+function updateUser(){const n=currentUser?.user_metadata?.channel_name||currentUser?.email||"";$("userAvatar").innerHTML=currentUser?(profiles[currentUser.id]?.avatar_path?`<img src="${publicUrl(profiles[currentUser.id].avatar_path,MEDIA_BUCKET)}">`:esc(n.slice(0,1).toUpperCase())):"?";$("loginTop").textContent=currentUser?"Account":"Login";$("profileAuthBtn").textContent=currentUser?"Logout":"Login";$("adminNav").classList.toggle("hidden",!isAdmin())}
+async function init(){try{const {data,error}=await sb.auth.getSession();if(error)throw error;currentUser=data.session?.user||null;await verifyAdmin();await loadVideos();updateUser()}catch(e){$("videoGrid").innerHTML=`<div class="empty">${esc(e.message)}</div>`}sb.auth.onAuthStateChange((_e,s)=>{setTimeout(async()=>{currentUser=s?.user||null;adminVerified=false;await verifyAdmin();updateUser();await loadVideos();if($("profile").classList.contains("active"))renderProfile()},0)})}
+async function loadVideos(){const {data,error}=await sb.from("videos").select("*").eq("status","published").order("created_at",{ascending:false}).limit(200);if(error){$("videoGrid").innerHTML=`<div class="empty"><b>ভিডিও লোড হয়নি</b>${esc(error.message)}</div>`;return}videos=data||[];await loadProfiles(videos.map(v=>v.owner_id));await loadLikeData();renderFeed();renderShorts();updateUser()}
+async function loadProfiles(ids){const u=[...new Set(ids.filter(Boolean))];if(!u.length)return;const {data}=await sb.from("channel_profiles").select("user_id,channel_name,bio,avatar_path,banner_path").in("user_id",u);(data||[]).forEach(p=>profiles[p.user_id]=p)}
+function cardHTML(v){const p=profiles[v.owner_id]||{},img=v.thumbnail_path?`<img loading="lazy" src="${publicUrl(v.thumbnail_path)}" alt="${esc(v.title)}">`:'<div class="fallback">▶</div>',av=p.avatar_path?`<img src="${publicUrl(p.avatar_path,MEDIA_BUCKET)}">`:esc((p.channel_name||"B").slice(0,1).toUpperCase());return `<article class="card"><button class="thumb" onclick="watchVideo('${v.id}')">${img}</button><div class="vrow"><button class="creator" onclick="openChannel('${v.owner_id}')">${av}</button><div style="min-width:0"><p class="vtitle">${esc(v.title)}</p><div class="meta">${esc(p.channel_name||"BD Tube Creator")}</div><div class="meta">${esc(v.category||"Other")} · ${new Date(v.created_at).toLocaleDateString()}</div></div></div></article>`}
+function renderFeed(){const q=$("search").value.trim().toLowerCase(),list=videos.filter(v=>(v.video_type||"long")==="long"&&(categoryFilter==="All"||v.category===categoryFilter)&&(`${v.title} ${v.description||""} ${v.category||""} ${profiles[v.owner_id]?.channel_name||""}`).toLowerCase().includes(q));$("feedCount").textContent=list.length+" videos";$("videoGrid").innerHTML=list.length?list.map(cardHTML).join(""):'<div class="empty"><b>কোনো ভিডিও পাওয়া যায়নি</b>অন্য কিছু লিখে খুঁজুন।</div>'}
+function renderShorts(){const a=videos.filter(v=>v.video_type==="short");$("shortsGrid").innerHTML=a.length?a.map(cardHTML).join(""):'<div class="empty"><b>এখনো Shorts নেই</b>Upload থেকে Shorts প্রকাশ করুন।</div>'}
+async function loadLikeData(){likedVideoIds=new Set();likeCounts={};if(!videos.length)return;const {data,error}=await sb.from("video_likes").select("video_id,user_id").in("video_id",videos.map(v=>v.id));if(error)return;(data||[]).forEach(x=>{likeCounts[x.video_id]=(likeCounts[x.video_id]||0)+1;if(currentUser?.id===x.user_id)likedVideoIds.add(x.video_id)})}
+async function watchVideo(id){let v=videos.find(x=>x.id===id);if(!v){const {data,error}=await sb.from("videos").select("*").eq("id",id).eq("status","published").maybeSingle();if(error||!data){alert("ভিডিও পাওয়া যায়নি।");return}v=data}activeVideo=v;$("watchPlayer").src=publicUrl(v.video_path);$("downloadVideoBtn").classList.toggle("hidden",!(v.allow_download||currentUser?.id===v.owner_id||isAdmin()));$("watchTitle").textContent=v.title;$("watchMeta").textContent=`${v.category||"Other"} · ${new Date(v.created_at).toLocaleString()}`;$("watchDescription").textContent=v.description||"";const p=profiles[v.owner_id]||{};$("watchChannelName").textContent=p.channel_name||"BD Tube Creator";$("watchAvatar").innerHTML=p.avatar_path?`<img src="${publicUrl(p.avatar_path,MEDIA_BUCKET)}">`:esc((p.channel_name||"B")[0]);$("likeBtn").disabled=false;updateLikeButton();await loadSubscribeState();await loadComments();$("watchModal").classList.add("open")}
+function closeWatch(){$("watchPlayer").pause();$("watchPlayer").removeAttribute("src");$("watchPlayer").load();$("watchModal").classList.remove("open");activeVideo=null}
+function updateLikeButton(){if(!activeVideo)return;const liked=likedVideoIds.has(activeVideo.id);$("likeBtn").textContent=liked?"♥ Liked":"♡ Like";$("likeBtn").classList.toggle("red",liked);$("likeCount").textContent=(likeCounts[activeVideo.id]||0)+" Likes"}
+async function toggleLike(){if(!currentUser){openAuth();return}const id=activeVideo.id,liked=likedVideoIds.has(id);$("likeBtn").disabled=true;try{if(liked){const r=await sb.from("video_likes").delete().eq("video_id",id).eq("user_id",currentUser.id);if(r.error)throw r.error;likedVideoIds.delete(id);likeCounts[id]=Math.max(0,(likeCounts[id]||1)-1)}else{const r=await sb.from("video_likes").insert({video_id:id,user_id:currentUser.id});if(r.error&&r.error.code!=="23505")throw r.error;if(!r.error){likedVideoIds.add(id);likeCounts[id]=(likeCounts[id]||0)+1}}updateLikeButton()}catch(e){alert("Like হয়নি: "+e.message)}finally{$("likeBtn").disabled=false}}
+async function downloadCurrentVideo(){if(!activeVideo)return;if(!(activeVideo.allow_download||currentUser?.id===activeVideo.owner_id||isAdmin())){alert("এই ভিডিওর মালিক ডাউনলোডের অনুমতি দেননি।");return}try{const safe=(activeVideo.title||"BD-Tube-video").replace(/[^a-zA-Z0-9._-]/g,"_").slice(0,80)+".mp4";const url=sb.storage.from(VIDEO_BUCKET).getPublicUrl(activeVideo.video_path,{download:safe}).data.publicUrl;const a=document.createElement("a");a.href=url;a.download=safe;a.rel="noopener";document.body.appendChild(a);a.click();a.remove()}catch(e){alert("ডাউনলোড শুরু হয়নি: "+e.message)}}
+async function shareCurrentVideo(){if(!activeVideo)return;const url=location.href.split("#")[0]+"#video="+activeVideo.id;try{if(navigator.share)await navigator.share({title:activeVideo.title,url});else{await navigator.clipboard.writeText(url);alert("লিংক কপি হয়েছে")}}catch(e){if(e.name!=="AbortError")alert("শেয়ার করা যায়নি")}}
+async function loadSubscribeState(){subscribed=false;if(currentUser){const {data}=await sb.from("channel_subscriptions").select("channel_id").eq("channel_id",activeVideo.owner_id).eq("subscriber_id",currentUser.id).maybeSingle();subscribed=!!data}$("subscribeBtn").textContent=subscribed?"Subscribed":"Subscribe";$("subscribeBtn").classList.toggle("red",!subscribed);$("subscribeBtn").disabled=!!currentUser&&currentUser.id===activeVideo.owner_id}
+async function toggleSubscribe(){if(!currentUser){openAuth();return}try{if(subscribed){const r=await sb.from("channel_subscriptions").delete().eq("channel_id",activeVideo.owner_id).eq("subscriber_id",currentUser.id);if(r.error)throw r.error;subscribed=false}else{const r=await sb.from("channel_subscriptions").insert({channel_id:activeVideo.owner_id,subscriber_id:currentUser.id});if(r.error&&r.error.code!=="23505")throw r.error;subscribed=true}await loadSubscribeState()}catch(e){alert("Subscribe আপডেট হয়নি: "+e.message)}}
+async function loadComments(){const box=$("commentList");box.innerHTML="লোড হচ্ছে…";const {data,error}=await sb.from("video_comments").select("id,user_id,body,created_at").eq("video_id",activeVideo.id).is("parent_id",null).order("created_at",{ascending:false}).limit(100);if(error){box.innerHTML=`<p class="hint">Comment লোড হয়নি: ${esc(error.message)}</p>`;return}const ids=[...new Set((data||[]).map(x=>x.user_id))];await loadProfiles(ids);box.innerHTML=(data||[]).map(c=>`<div class="comment"><b>${esc(profiles[c.user_id]?.channel_name||"User")}</b><small> · ${new Date(c.created_at).toLocaleDateString()}</small><div>${esc(c.body)}</div></div>`).join("")||'<p class="hint">এখনো কোনো মন্তব্য নেই।</p>'}
+$("commentForm").addEventListener("submit",async e=>{e.preventDefault();if(!currentUser){openAuth();return}const content=$("commentInput").value.trim();if(!content||!activeVideo)return;const {error}=await sb.from("video_comments").insert({video_id:activeVideo.id,user_id:currentUser.id,body:content});if(error){alert("Comment হয়নি: "+error.message);return}$("commentInput").value="";await loadComments()});
+async function renderProfile(){const box=$("profilePanel");if(!currentUser){box.innerHTML='অ্যাকাউন্ট দেখতে <button class="btn red" onclick="openAuth()">Login</button> করুন।';$("myVideos").innerHTML="";return}const {data,error}=await sb.from("channel_profiles").select("*").eq("user_id",currentUser.id).maybeSingle();if(error){box.textContent=error.message;return}channelProfile=data||{user_id:currentUser.id,channel_name:currentUser.user_metadata?.channel_name||currentUser.email.split("@")[0],bio:"",avatar_path:null,banner_path:null};const av=channelProfile.avatar_path?publicUrl(channelProfile.avatar_path,MEDIA_BUCKET):"";const bn=channelProfile.banner_path?publicUrl(channelProfile.banner_path,MEDIA_BUCKET):"";box.innerHTML=`<div class="profile-banner" style="${bn?`background-image:url('${bn}')`:""}"></div><div class="channel-head"><img class="channel-pic" src="${av||"https://placehold.co/100?text=BD"}"><div><b>${esc(channelProfile.channel_name)}</b><div class="meta">${esc(currentUser.email)}</div></div></div><form id="profileForm"><label class="field"><span>চ্যানেলের নাম</span><input id="channelName" maxlength="60" required value="${esc(channelProfile.channel_name)}"></label><label class="field"><span>Bio</span><textarea id="channelBio" maxlength="500">${esc(channelProfile.bio||"")}</textarea></label><label class="field"><span>Profile photo</span><input id="avatarFile" type="file" accept="image/png,image/jpeg,image/webp"></label><label class="field"><span>Channel banner</span><input id="bannerFile" type="file" accept="image/png,image/jpeg,image/webp"></label><button class="btn red">প্রোফাইল সেভ করুন</button><div id="profileStatus" class="status"></div></form>${isAdmin()?'<p><button class="btn red" onclick="go(&quot;admin&quot;)">Admin Panel</button></p>':""}`;$("profileForm").addEventListener("submit",saveProfile);const {data:mine,error:me}=await sb.from("videos").select("*").eq("owner_id",currentUser.id).order("created_at",{ascending:false});$("myVideos").innerHTML=me?esc(me.message):(mine||[]).map(cardHTML).join("")||'<div class="empty">এখনো ভিডিও আপলোড করেননি।</div>'}
+async function saveProfile(e){e.preventDefault();const out=$("profileStatus");say(out,"সেভ হচ্ছে…");try{let avatar_path=channelProfile.avatar_path,banner_path=channelProfile.banner_path;for(const [id,key] of [["avatarFile","avatar_path"],["bannerFile","banner_path"]]){const f=$(id).files[0];if(!f)continue;if(f.size>8*1024*1024)throw Error("ছবি ৮ MB-এর কম হতে হবে");if(!["image/jpeg","image/png","image/webp"].includes(f.type))throw Error("JPG, PNG বা WEBP ছবি দিন");const ext=f.type==="image/png"?"png":f.type==="image/webp"?"webp":"jpg",path=`${currentUser.id}/${key}-${Date.now()}.${ext}`;const up=await sb.storage.from(MEDIA_BUCKET).upload(path,f,{contentType:f.type,upsert:false});if(up.error)throw up.error;if(key==="avatar_path")avatar_path=path;else banner_path=path}const row={user_id:currentUser.id,channel_name:$("channelName").value.trim(),bio:$("channelBio").value.trim(),avatar_path,banner_path};const {error}=await sb.from("channel_profiles").upsert(row,{onConflict:"user_id"});if(error)throw error;channelProfile=row;profiles[currentUser.id]=row;say(out,"প্রোফাইল সেভ হয়েছে","ok");await renderProfile()}catch(e){say(out,e.message,"error")}}
+async function openChannel(uid){go("channel");$("publicChannel").innerHTML='<div class="panel">লোড হচ্ছে…</div>';const {data:p}=await sb.from("channel_profiles").select("*").eq("user_id",uid).maybeSingle();const cp=p||{channel_name:"BD Tube Creator"};const {data:vs,error}=await sb.from("videos").select("*").eq("owner_id",uid).eq("status","published").order("created_at",{ascending:false});if(error){$("publicChannel").textContent=error.message;return}await loadProfiles([uid]);const bn=cp.banner_path?publicUrl(cp.banner_path,MEDIA_BUCKET):"",av=cp.avatar_path?publicUrl(cp.avatar_path,MEDIA_BUCKET):"";$("publicChannel").innerHTML=`<div class="panel"><div class="banner" style="${bn?`background-image:url('${bn}')`:""}"></div><div class="channel-head"><img class="channel-pic" src="${av||"https://placehold.co/100?text=BD"}"><div><b>${esc(cp.channel_name)}</b><div class="meta">${vs.length} videos</div></div></div><p>${esc(cp.bio||"")}</p></div>`;$("channelVideos").innerHTML=vs.map(cardHTML).join("")||'<div class="empty">এই চ্যানেলে ভিডিও নেই।</div>'}
+async function loadSubscriptions(){const box=$("subscriptionFeed");if(!currentUser){box.innerHTML='<div class="empty">Subscriptions দেখতে Login করুন।</div>';return}const {data,error}=await sb.from("channel_subscriptions").select("channel_id").eq("subscriber_id",currentUser.id);if(error){box.innerHTML=`<div class="empty">${esc(error.message)}</div>`;return}const ids=(data||[]).map(x=>x.channel_id);if(!ids.length){box.innerHTML='<div class="empty">এখনো কোনো চ্যানেল Subscribe করেননি।</div>';return}const {data:feed,error:er}=await sb.from("videos").select("*").in("owner_id",ids).eq("status","published").order("created_at",{ascending:false});box.innerHTML=er?esc(er.message):(feed||[]).map(cardHTML).join("")||'<div class="empty">নতুন ভিডিও নেই।</div>'}
+function showAdminTab(tab,btn){
+  const ids={videos:"adminVideos",comments:"adminComments",reports:"adminReports",creators:"adminCreators",settings:"adminSettings",info:"adminInfo"};
+  Object.entries(ids).forEach(([key,id])=>$(id).classList.toggle("hidden",key!==tab));
+  document.querySelectorAll(".admin-tabs .btn").forEach(b=>b.classList.remove("red"));if(btn)btn.classList.add("red");
+  if(tab==="reports")loadAdminReports();if(tab==="creators")loadCreatorApplications();if(tab==="settings")loadAdminSettings();
+}
+async function adminGuard(){if(!(await verifyAdmin())){updateUser();say($("adminStatus"),"Admin অনুমতি পাওয়া যায়নি। সঠিক Admin অ্যাকাউন্টে Login করুন।","error");return false}return true}
+async function loadAdmin(){
+  if(!(await adminGuard())){$("adminVideos").innerHTML='<div class="empty">এই প্যানেল শুধু অনুমোদিত Admin-এর জন্য।</div>';return}
+  updateUser();say($("adminStatus"),"ড্যাশবোর্ড লোড হচ্ছে…");
+  const [vr,lr,cr,sr]=await Promise.all([
+    sb.from("videos").select("id,title,status,owner_id,created_at,video_type,duration_seconds",{count:"exact"}).order("created_at",{ascending:false}).limit(200),
+    sb.from("video_likes").select("video_id",{count:"exact",head:true}),
+    sb.from("video_comments").select("id,video_id,user_id,body,created_at",{count:"exact"}).order("created_at",{ascending:false}).limit(100),
+    sb.from("channel_subscriptions").select("subscriber_id",{count:"exact",head:true})
+  ]);
+  if(vr.error){say($("adminStatus"),"ভিডিও লোড হয়নি: "+vr.error.message,"error");$("adminVideos").innerHTML="";return}
+  const all=vr.data||[];$ ("statVideos").textContent=vr.count??all.length;
+  $("statPublished").textContent=all.filter(v=>v.status==="published").length;
+  $("statHidden").textContent=all.filter(v=>v.status!=="published").length;
+  $("statLikes").textContent=lr.error?"—":(lr.count??0);$("statComments").textContent=cr.error?"—":(cr.count??(cr.data||[]).length);$("statSubs").textContent=sr.error?"—":(sr.count??0);
+  const issues=[];for(const [label,r] of [["Likes",lr],["Comments",cr],["Subscriptions",sr]])if(r.error)issues.push(label+": "+r.error.message);
+  say($("adminStatus"),issues.length?"ড্যাশবোর্ড আংশিক লোড হয়েছে — "+issues.join(" | "):"ড্যাশবোর্ড আপডেট হয়েছে",""+(issues.length?"error":"ok"));
+  $("adminVideos").innerHTML='<div class="admin-toolbar"><input id="adminVideoSearch" placeholder="ভিডিওর নাম খুঁজুন" oninput="filterAdminVideos()"><select id="adminVideoFilter" onchange="filterAdminVideos()"><option value="all">সব ভিডিও</option><option value="published">প্রকাশিত</option><option value="hidden">Hidden</option></select><span class="admin-kpi">সর্বশেষ ২০০টি ভিডিও</span></div><div id="adminVideoRows" class="admin-list">'+(all.map(v=>`<article class="panel admin-video-row" data-title="${esc((v.title||"").toLowerCase())}" data-status="${esc(v.status)}"><b>${esc(v.title)}</b><p class="meta">${esc(v.status)} · ${esc(v.video_type||"long")} · ${Number(v.duration_seconds||0)} sec · Creator: ${esc(v.owner_id)} · ${new Date(v.created_at).toLocaleString()}</p><div class="actionsrow"><button class="btn" onclick="setVideoStatus('${v.id}','published')">Publish</button><button class="btn" onclick="setVideoStatus('${v.id}','hidden')">Hide</button><button class="btn" onclick="deleteVideo('${v.id}')">Delete</button></div></article>`).join("")||'<div class="empty">কোনো ভিডিও নেই।</div>')+'</div>';
+  $("adminComments").innerHTML=cr.error?`<div class="panel">কমেন্ট লোড হয়নি: ${esc(cr.error.message)}<p class="hint">Admin comment RLS SQL চালু আছে কি না পরীক্ষা করুন।</p></div>`:(cr.data||[]).map(c=>`<article class="panel"><p>${esc(c.body)}</p><div class="meta">User: ${esc(c.user_id)} · Video: ${esc(c.video_id)} · ${new Date(c.created_at).toLocaleString()}</div><div class="actionsrow"><button class="btn" onclick="adminDeleteComment('${c.id}')">কমেন্ট Delete</button></div></article>`).join("")||'<div class="empty">কোনো কমেন্ট নেই।</div>';
+}
+function filterAdminVideos(){const q=$("adminVideoSearch")?.value.toLowerCase()||"",f=$("adminVideoFilter")?.value||"all";document.querySelectorAll(".admin-video-row").forEach(el=>el.classList.toggle("hidden",!(el.dataset.title||"").includes(q)||(f!=="all"&&el.dataset.status!==f)))}
+async function loadAdminReports(){const box=$("adminReports");if(!(await adminGuard()))return;box.innerHTML='<div class="panel">রিপোর্ট লোড হচ্ছে…</div>';const {data,error}=await sb.from("content_reports").select("id,reporter_id,video_id,reason,details,status,admin_note,created_at").order("created_at",{ascending:false}).limit(100);if(error){box.innerHTML=`<div class="panel">রিপোর্ট লোড হয়নি: ${esc(error.message)}<p class="hint">এই টেবিলের Admin RLS SQL চালু করুন।</p></div>`;return}box.innerHTML=(data||[]).map(r=>`<article class="panel"><b>${esc(r.reason||"রিপোর্ট")}</b><p>${esc(r.details||"বিস্তারিত নেই")}</p><div class="meta">Report ID: ${esc(r.id)} · Video: ${esc(r.video_id)} · Reporter: ${esc(r.reporter_id)} · ${new Date(r.created_at).toLocaleString()}</div><p>Status: <b>${esc(r.status||"pending")}</b></p><textarea id="reportNote_${r.id}" placeholder="Admin note" style="width:100%;min-height:55px;padding:9px;border:1px solid #ddd;border-radius:8px">${esc(r.admin_note||"")}</textarea><div class="actionsrow"><button class="btn" onclick="updateReport('${r.id}','reviewed')">Reviewed</button><button class="btn" onclick="updateReport('${r.id}','resolved')">Resolved</button><button class="btn" onclick="updateReport('${r.id}','rejected')">Reject</button></div></article>`).join("")||'<div class="empty">কোনো রিপোর্ট নেই।</div>'}
+async function updateReport(id,status){if(!(await adminGuard()))return;const admin_note=$("reportNote_"+id)?.value||"";const {error}=await sb.from("content_reports").update({status,admin_note,reviewed_at:new Date().toISOString()}).eq("id",id);if(error){alert("আপডেট হয়নি: "+error.message);return}loadAdminReports()}
+async function loadCreatorApplications(){const box=$("adminCreators");if(!(await adminGuard()))return;box.innerHTML='<div class="panel">Creator আবেদন লোড হচ্ছে…</div>';const {data,error}=await sb.from("creator_applications").select("id,user_id,channel_name,reason,status,admin_note,created_at").order("created_at",{ascending:false}).limit(100);if(error){box.innerHTML=`<div class="panel">আবেদন লোড হয়নি: ${esc(error.message)}<p class="hint">এই টেবিলের Admin RLS SQL চালু করুন।</p></div>`;return}box.innerHTML=(data||[]).map(a=>`<article class="panel"><b>${esc(a.channel_name)}</b><p>${esc(a.reason||"কারণ দেওয়া হয়নি")}</p><div class="meta">User: ${esc(a.user_id)} · ${new Date(a.created_at).toLocaleString()}</div><p>Status: <b>${esc(a.status||"pending")}</b></p><textarea id="creatorNote_${a.id}" placeholder="Admin note" style="width:100%;min-height:55px;padding:9px;border:1px solid #ddd;border-radius:8px">${esc(a.admin_note||"")}</textarea><div class="actionsrow"><button class="btn" onclick="updateCreatorApplication('${a.id}','approved')">Approve</button><button class="btn" onclick="updateCreatorApplication('${a.id}','rejected')">Reject</button><button class="btn" onclick="updateCreatorApplication('${a.id}','pending')">Pending</button></div></article>`).join("")||'<div class="empty">কোনো Creator আবেদন নেই।</div>'}
+async function updateCreatorApplication(id,status){if(!(await adminGuard()))return;const admin_note=$("creatorNote_"+id)?.value||"";const {error}=await sb.from("creator_applications").update({status,admin_note,reviewed_at:new Date().toISOString()}).eq("id",id);if(error){alert("আপডেট হয়নি: "+error.message);return}loadCreatorApplications()}
+async function loadAdminSettings(){const box=$("adminSettings");if(!(await adminGuard()))return;box.innerHTML='<div class="panel">সেটিংস লোড হচ্ছে…</div>';const [a,d]=await Promise.all([sb.from("admin_settings").select("admin_email,maintenance_mode,registration_enabled,updated_at").eq("admin_email",currentUser.email).maybeSingle(),sb.from("ad_settings").select("id,ads_enabled,provider,placement_settings,updated_at").limit(1).maybeSingle()]);box.innerHTML=`<div class="panel"><h3>ওয়েবসাইট সেটিংস</h3>${a.error?`<p class="status error">Admin settings: ${esc(a.error.message)}</p>`:`<label class="field"><span><input type="checkbox" id="maintenanceToggle" style="width:auto" ${a.data?.maintenance_mode?"checked":""}> Maintenance mode</span></label><label class="field"><span><input type="checkbox" id="registrationToggle" style="width:auto" ${a.data?.registration_enabled===false?"":"checked"}> নতুন Registration চালু</span></label><button class="btn red" onclick="saveAdminSettings()">সেটিংস সেভ</button><p class="hint">${a.data?"শেষ আপডেট: "+new Date(a.data.updated_at).toLocaleString():"এই Admin email-এর settings row পাওয়া যায়নি; SQL/row তৈরি না থাকলে সেভ হবে না।"}</p>`}</div><div class="panel"><h3>বিজ্ঞাপন সেটিংস</h3>${d.error?`<p class="status error">Ad settings: ${esc(d.error.message)}</p>`:`<label class="field"><span><input type="checkbox" id="adsToggle" style="width:auto" ${d.data?.ads_enabled?"checked":""}> বিজ্ঞাপন চালু</span></label><label class="field"><span>Provider</span><input id="adsProvider" value="${esc(d.data?.provider||"")}" placeholder="যেমন: adsense (অনুমোদন ছাড়া বিজ্ঞাপন আয় হবে না)"></label><button class="btn red" onclick="saveAdSettings(${Number(d.data?.id||0)})">বিজ্ঞাপন সেটিংস সেভ</button><p class="hint">শুধু সেটিংস সংরক্ষণ হবে; বিজ্ঞাপন নেটওয়ার্কের অনুমোদন বা আয় তৈরি হবে না।</p>`}</div>`}
+async function saveAdminSettings(){if(!(await adminGuard()))return;const {error}=await sb.from("admin_settings").update({maintenance_mode:$("maintenanceToggle").checked,registration_enabled:$("registrationToggle").checked,updated_at:new Date().toISOString()}).eq("admin_email",currentUser.email);if(error){alert("সেভ হয়নি: "+error.message);return}alert("সেটিংস সেভ হয়েছে।");loadAdminSettings()}
+async function saveAdSettings(id){if(!(await adminGuard()))return;if(!id){alert("ad_settings টেবিলে সেটিংস row পাওয়া যায়নি। আগে id=1 row তৈরি করতে হবে।");return}const {error}=await sb.from("ad_settings").update({ads_enabled:$("adsToggle").checked,provider:$("adsProvider").value.trim(),updated_at:new Date().toISOString()}).eq("id",id);if(error){alert("সেভ হয়নি: "+error.message);return}alert("বিজ্ঞাপন সেটিংস সেভ হয়েছে।");loadAdminSettings()}
+async function adminDeleteComment(id){if(!(await adminGuard()))return;if(!confirm("এই কমেন্টটি মুছে ফেলবেন?"))return;const {error}=await sb.from("video_comments").delete().eq("id",id);if(error){alert("মুছতে পারেনি: "+error.message);return}await loadAdmin()}
+async function setVideoStatus(id,status){if(!(await adminGuard()))return;if(!["published","hidden"].includes(status))return;const {error}=await sb.from("videos").update({status}).eq("id",id);if(error){alert(error.message);return}await loadAdmin();await loadVideos()}
+async function deleteVideo(id){if(!(await adminGuard()))return;if(!confirm("ভিডিওর ডাটাবেস রেকর্ড মুছবেন? Storage ফাইল আলাদাভাবে থাকতে পারে।"))return;const {error}=await sb.from("videos").delete().eq("id",id);if(error){alert(error.message);return}await loadAdmin();await loadVideos()}
+async function signOut(){await sb.auth.signOut();currentUser=null;adminVerified=false;updateUser();go("home")}
+$("authForm").addEventListener("submit",async e=>{e.preventDefault();const email=$("authEmail").value.trim(),password=$("authPassword").value;const r=authMode==="signup"?await sb.auth.signUp({email,password,options:{data:{channel_name:$("authName").value.trim()||email.split("@")[0]}}}):await sb.auth.signInWithPassword({email,password});if(r.error){say($("authStatus"),r.error.message,"error");return}if(authMode==="signup"&&!r.data.session){say($("authStatus"),"অ্যাকাউন্ট তৈরি হয়েছে। ইমেইল যাচাই করে Login করুন।","ok");return}currentUser=r.data.user;adminVerified=false;await verifyAdmin();closeAuth();await loadVideos();updateUser()});
+function readDuration(file){return new Promise((resolve,reject)=>{const v=document.createElement("video"),url=URL.createObjectURL(file);v.preload="metadata";v.onloadedmetadata=()=>{const d=Math.ceil(v.duration);URL.revokeObjectURL(url);Number.isFinite(d)&&d>0?resolve(d):reject(Error("ভিডিও duration পড়া যায়নি"))};v.onerror=()=>{URL.revokeObjectURL(url);reject(Error("ভিডিও ফাইল পড়া যাচ্ছে না"))};v.src=url})}
+$("uploadForm").addEventListener("submit",async e=>{e.preventDefault();if(!currentUser){openAuth();return}const f=$("videoFile").files[0],thumb=$("thumbFile").files[0],title=$("title").value.trim(),type=$("videoType").value;if(!f||!title)return;if(f.size>500*1024*1024){say($("uploadStatus"),"ভিডিও সর্বোচ্চ ৫০০ MB হতে পারবে","error");return}const btn=$("uploadBtn");btn.disabled=true;try{say($("uploadStatus"),"ভিডিও যাচাই হচ্ছে…");const duration=await readDuration(f);if(type==="short"&&duration>180)throw Error("Shorts সর্বোচ্চ ৩ মিনিট");const safe=f.name.replace(/[^a-zA-Z0-9.-]/g,"_"),path=`${currentUser.id}/${Date.now()}-${safe}`;say($("uploadStatus"),"ভিডিও আপলোড হচ্ছে…");const up=await sb.storage.from(VIDEO_BUCKET).upload(path,f,{upsert:false,contentType:f.type});if(up.error)throw up.error;let thumbnail_path=null;if(thumb){const tp=`${currentUser.id}/${Date.now()}-${thumb.name.replace(/[^a-zA-Z0-9._-]/g,"_")}`;const tu=await sb.storage.from(VIDEO_BUCKET).upload(tp,thumb,{upsert:false,contentType:thumb.type});if(tu.error)throw tu.error;thumbnail_path=tp}const ins=await sb.from("videos").insert({owner_id:currentUser.id,title,description:$("description").value.trim(),category:$("category").value,video_path:path,thumbnail_path,video_type:type,duration_seconds:duration,allow_download:$("allowDownload").checked,status:"published"});if(ins.error)throw ins.error;$("uploadForm").reset();say($("uploadStatus"),"ভিডিও প্রকাশিত হয়েছে","ok");await loadVideos();go(type==="short"?"shorts":"home")}catch(err){say($("uploadStatus"),"আপলোড ব্যর্থ: "+err.message,"error")}finally{btn.disabled=false}});
+document.querySelectorAll("[data-cat]").forEach(b=>b.addEventListener("click",()=>chooseCategory(b.dataset.cat)));
+$("search").addEventListener("input",renderFeed);function runSearch(){renderFeed();$("search").blur()}
+const shared=new URLSearchParams(location.hash.slice(1)).get("video");init().then(()=>{if(shared)setTimeout(()=>watchVideo(shared),500)});
+</script>
+<script>
+/* BD Tube bilingual UI. Existing user-generated video titles/descriptions are left untouched. */
+(() => {
+  const dictionary = {
+    "Discover videos":"ভিডিও খুঁজুন","Your channel":"আপনার চ্যানেল","Upload video":"ভিডিও আপলোড",
+    "Admin Dashboard":"অ্যাডমিন ড্যাশবোর্ড","BD Tube পরিচালনা কেন্দ্র":"BD Tube Control Center",
+    "Login":"লগইন","Logout":"লগআউট","Account":"অ্যাকাউন্ট","Install App":"অ্যাপ ইনস্টল",
+    "Home":"হোম","Shorts":"শর্টস","Explore":"এক্সপ্লোর","Subscriptions":"সাবস্ক্রিপশন",
+    "Upload":"আপলোড","Channel":"চ্যানেল","Gaming":"গেমিং","Anime":"অ্যানিমে","Music":"মিউজিক",
+    "Education":"শিক্ষা","Other":"অন্যান্য","All":"সব","Like":"লাইক","Liked":"লাইক করেছেন",
+    "Share":"শেয়ার","Download":"ডাউনলোড","Subscribe":"সাবস্ক্রাইব","Subscribed":"সাবস্ক্রাইব করেছেন",
+    "Comments":"মন্তব্য","Comment":"মন্তব্য করুন","Creator":"নির্মাতা","Profile photo":"প্রোফাইল ছবি",
+    "Channel banner":"চ্যানেল ব্যানার","Channel name":"চ্যানেলের নাম","Bio":"পরিচিতি",
+    "Refresh":"রিফ্রেশ","Publish":"প্রকাশ করুন","Hide":"লুকান","Delete":"মুছুন",
+    "ভিডিও বা চ্যানেল খুঁজুন...":"Search videos or channels...",
+    "আপনার পছন্দের ভিডিও দেখুন":"Watch videos you like","সব":"All",
+    "ভিডিও লোড হচ্ছে…":"Loading videos...","কোনো ভিডিও পাওয়া যায়নি":"No videos found",
+    "অন্য কিছু লিখে খুঁজুন।":"Try searching for something else.",
+    "এখনো Shorts নেই":"No Shorts yet","Upload থেকে Shorts প্রকাশ করুন।":"Publish Shorts from Upload.",
+    "ভিডিওর নাম *":"Video title *","বর্ণনা":"Description","ক্যাটাগরি":"Category",
+    "ভিডিওর ধরন":"Video type","ভিডিও ফাইল *":"Video file *",
+    "Thumbnail (ঐচ্ছিক)":"Thumbnail (Optional)",
+    "এই ভিডিও ডাউনলোড করার অনুমতি দিন":"Allow this video to be downloaded",
+    "ভিডিও আপলোড করুন":"Upload video",
+    "সর্বোচ্চ ভিডিও সাইজ ৫০০ MB। নিজের বা অনুমতিপ্রাপ্ত ভিডিও আপলোড করুন.":"Maximum video size is 500 MB. Upload your own or permitted videos.",
+    "প্রোফাইল সেভ করুন":"Save profile","সেভ হচ্ছে…":"Saving...",
+    "প্রোফাইল সেভ হয়েছে":"Profile saved","এখনো কোনো মন্তব্য নেই।":"No comments yet.",
+    "মন্তব্য লিখুন...":"Write a comment...","এখনো ভিডিও আপলোড করেননি।":"You haven't uploaded any videos yet.",
+    "ভিডিও প্রকাশিত হয়েছে":"Video published successfully","ভিডিও ম্যানেজ":"Manage videos",
+    "কমেন্ট ম্যানেজ":"Manage comments","সিস্টেম তথ্য":"System information",
+    "মোট ভিডিও":"Total videos","প্রকাশিত ভিডিও":"Published videos","Hidden ভিডিও":"Hidden videos",
+    "মোট লাইক":"Total likes","মোট কমেন্ট":"Total comments","মোট Subscribe":"Total subscriptions",
+    "Admin নিরাপত্তা":"Admin Security","নতুন?":"New here?","আগে অ্যাকাউন্ট আছে?":"Already have an account?",
+    "Create account":"অ্যাকাউন্ট তৈরি করুন","Sign up":"সাইন আপ","Email":"ইমেইল","Password":"পাসওয়ার্ড",
+    "আপনার ভিডিও":"Your videos","BD Tube Creator":"BD Tube Creator","এই চ্যানেলে ভিডিও নেই।":"This channel has no videos.",
+    "Subscriptions দেখতে Login করুন।":"Log in to view subscriptions.",
+    "এখনো কোনো চ্যানেল Subscribe করেননি।":"You haven't subscribed to any channels yet.",
+    "নতুন ভিডিও নেই।":"No new videos.","এই প্যানেল শুধু অনুমোদিত Admin-এর জন্য।":"This panel is for authorized admins only.",
+    "ভিডিও পাওয়া যায়নি।":"Video not found.","ভিডিওর মালিক ডাউনলোডের অনুমতি দেননি।":"The creator hasn't allowed downloads.",
+    "লোড হচ্ছে…":"Loading...","Login করুন।":"Please log in.",
+    "অ্যাকাউন্ট দেখতে":"To view your account","প্রোফাইল সেভ হয়েছে":"Profile saved",
+    "ভিডিও যাচাই হচ্ছে…":"Checking video...","ভিডিও আপলোড হচ্ছে…":"Uploading video...",
+    "ভিডিও সর্বোচ্চ ৫০০ MB হতে পারবে":"Video size cannot exceed 500 MB",
+    "Shorts সর্বোচ্চ ৩ মিনিট":"Shorts can be up to 3 minutes",
+    "BD Tube — ভিডিও দেখুন ও শেয়ার করুন":"BD Tube — Watch and Share Videos",
+    "সর্বোচ্চ ভিডিও সাইজ ৫০০ MB। নিজের বা অনুমতিপ্রাপ্ত ভিডিও আপলোড করুন।":"Maximum video size is 500 MB. Upload your own or permitted videos.",
+    "এই প্যানেলের UI-তে ইমেইল যাচাই করা হয়। বাস্তব নিরাপত্তার জন্য Supabase RLS policy-তেও Admin অনুমতি বাধ্যতামূলক। ইউজার ban/delete করতে আলাদা নিরাপদ server-side function প্রয়োজন; তাই এখানে ভুয়া অপশন রাখা হয়নি।":"This panel checks the admin email in the UI. Real security must also be enforced with Supabase RLS policies. User bans and deletion require a secure server-side function, so no fake controls are shown here.",
+    "চ্যানেলের নাম":"Channel name",
+    "ছবি ৮ MB-এর কম হতে হবে":"Image must be smaller than 8 MB",
+    "JPG, PNG বা WEBP ছবি দিন":"Please use a JPG, PNG, or WEBP image",
+    "ভিডিও লোড হয়নি":"Video failed to load",
+    "এই ভিডিওর মালিক ডাউনলোডের অনুমতি দেননি।":"The creator has not allowed downloads.",
+    "লিংক কপি হয়েছে":"Link copied",
+    "শেয়ার করা যায়নি":"Could not share",
+    "এখনো কোনো মন্তব্য নেই।":"No comments yet.",
+    "মন্তব্য লিখুন...":"Write a comment...",
+    "ড্যাশবোর্ড লোড হচ্ছে…":"Loading dashboard...",
+    "ভিডিও প্রকাশিত হয়েছে":"Video published successfully",
+    "আপলোড ব্যর্থ:":"Upload failed:",
+    "ভিডিও যাচাই হচ্ছে…":"Checking video...",
+    "ভিডিও আপলোড হচ্ছে…":"Uploading video...",
+    "ভিডিও সর্বোচ্চ ৫০০ MB হতে পারবে":"Video size cannot exceed 500 MB",
+    "Shorts সর্বোচ্চ ৩ মিনিট":"Shorts can be up to 3 minutes",
+    "🌐 Language / ভাষা":"🌐 Language",
+    "Choose your preferred language / আপনার পছন্দের ভাষা বেছে নিন":"Choose your preferred language"
+  };
+  const reverse = Object.fromEntries(Object.entries(dictionary).map(([en,bn])=>[bn,en]));
+  const selector = document.getElementById("bdLanguageSelect");
+  if (!selector) return;
+  const originals = new WeakMap();
+  const skipText = node => node.parentElement?.closest("script,style,textarea,input,select,option,[data-no-translate]");
+  function translateNode(node, lang) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      if (skipText(node)) return;
+      if (!originals.has(node)) originals.set(node,node.nodeValue);
+      const original = originals.get(node), key = original.trim();
+      const translated = lang === "bn" ? dictionary[key] : reverse[key];
+      if (translated) {
+        const lead = original.match(/^\s*/)?.[0] || "";
+        const tail = original.match(/\s*$/)?.[0] || "";
+        node.nodeValue = lead + translated + tail;
+      } else node.nodeValue = original;
+      return;
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE || node.id === "bdLanguageSettings") return;
+    ["placeholder","title"].forEach(attr => {
+      if (!node.hasAttribute(attr)) return;
+      const keyName = "data-bd-original-" + attr;
+      if (!node.hasAttribute(keyName)) node.setAttribute(keyName,node.getAttribute(attr));
+      const original = node.getAttribute(keyName), key = original.trim();
+      const translated = lang === "bn" ? dictionary[key] : reverse[key];
+      node.setAttribute(attr,translated || original);
+    });
+    [...node.childNodes].forEach(child=>translateNode(child,lang));
+  }
+  function applyLanguage(lang) {
+    lang = lang === "bn" ? "bn" : "en";
+    document.documentElement.lang = lang;
+    selector.value = lang;
+    try { localStorage.setItem("bdtube-language",lang); } catch(e) {}
+    translateNode(document.body,lang);
+  }
+  selector.addEventListener("change",()=>applyLanguage(selector.value));
+  let saved = "en";
+  try { saved = localStorage.getItem("bdtube-language") || "en"; } catch(e) {}
+  applyLanguage(saved);
+  const observer = new MutationObserver(()=>translateNode(document.body,selector.value));
+  observer.observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+<script>
+let deferredInstallPrompt=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstallPrompt=e;const b=document.getElementById("installAppBtn");if(b)b.classList.remove("hidden")});
+async function installBDTube(){if(!deferredInstallPrompt){alert("Chrome menu থেকে Add to Home screen / Install app বেছে নিন।");return}deferredInstallPrompt.prompt();await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;document.getElementById("installAppBtn")?.classList.add("hidden")}
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(e=>console.warn("PWA service worker:",e)))}
+</script>
+</body></html>

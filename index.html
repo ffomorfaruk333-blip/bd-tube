@@ -150,6 +150,36 @@ body.shorts-mode .shorts-back{top:8px!important}
 @media (orientation:landscape) and (max-height:600px){
  body:after{content:'BD Tube is designed for portrait mode — rotate your phone vertically.';position:fixed;inset:0;z-index:99999;display:grid;place-items:center;text-align:center;padding:32px;background:#0f0f0f;color:#fff;font:600 16px/1.5 system-ui}
 }
+
+/* Shorts mobile frame correction: preserve portrait ratio without stretching/cropping */
+@media(max-width:700px){
+  body.shorts-mode .layout{
+    width:100%!important;max-width:100%!important;
+    height:calc(100dvh - var(--bd-nav-height) - env(safe-area-inset-bottom))!important;
+  }
+  body.shorts-mode .content,
+  body.shorts-mode #shorts,
+  body.shorts-mode .shorts-page,
+  body.shorts-mode .shorts-feed{
+    width:100%!important;max-width:100%!important;
+  }
+  body.shorts-mode .short-item{
+    width:100%!important;height:100%!important;min-height:100%!important;
+    display:flex!important;align-items:center!important;justify-content:center!important;
+    overflow:hidden!important;
+  }
+  body.shorts-mode .short-video-shell{
+    width:min(100vw,calc((100dvh - var(--bd-nav-height) - env(safe-area-inset-bottom))*9/16))!important;
+    height:min(calc(100dvh - var(--bd-nav-height) - env(safe-area-inset-bottom)),calc(100vw*16/9))!important;
+    max-width:100%!important;max-height:100%!important;
+    aspect-ratio:9/16!important;margin:0 auto!important;flex:0 0 auto!important;
+  }
+  body.shorts-mode .short-video{
+    display:block!important;width:100%!important;height:100%!important;
+    object-fit:contain!important;object-position:center center!important;
+  }
+}
+
 </style>
 </head>
 <body>
@@ -695,6 +725,45 @@ window.bdcrAward=async function(achievement_id){if(!admin())return;const id=$('b
  const conn=navigator.connection||navigator.mozConnection||navigator.webkitConnection;if(conn?.saveData&&!localStorage.getItem('bd_data_saver')){dataSaver=true;previewAllowed=false;if(ds)ds.checked=true;$bd('bdPreviewHint').textContent='ডিভাইস Data Saver শনাক্ত করেছে · Preview বন্ধ'}
  document.addEventListener('visibilitychange',()=>{if(document.hidden){stopHomePreviews();document.querySelectorAll('.short-video').forEach(v=>v.pause())}else if(document.querySelector('#home.active'))attachHomePreviews()});
  const oldLoad=window.loadVideos; if(typeof oldLoad==='function'){const wrapped=oldLoad;window.loadVideos=async function(){await wrapped();if(document.querySelector('#home.active'))attachHomePreviews();if(document.querySelector('#shorts.active'))attachShortObserver()}}
+})();
+</script>
+
+
+<script>
+/* Creator Rewards navigation/render safety patch */
+(function(){
+  function showCreatorRewards(){
+    var page=document.getElementById('creatorRewardsPage');
+    if(!page) return false;
+    document.querySelectorAll('.page').forEach(function(p){
+      p.classList.toggle('active',p===page);
+      p.style.display=p===page?'block':'none';
+    });
+    page.style.display='block';
+    page.style.visibility='visible';
+    page.style.minHeight='55vh';
+    document.body.classList.remove('shorts-mode');
+    window.scrollTo(0,0);
+    if(typeof window.bdcrRefresh==='function'){
+      try{window.bdcrRefresh();}catch(err){
+        var status=document.getElementById('bdcrStatus');
+        if(status){status.textContent='Creator Rewards লোড করতে সমস্যা: '+(err.message||err);status.className='status error';}
+      }
+    }
+    return true;
+  }
+  var priorGo=window.go;
+  window.go=function(id){
+    if(id==='creatorRewards'){
+      if(priorGo) { try{priorGo(id);}catch(e){} }
+      return showCreatorRewards();
+    }
+    return priorGo?priorGo(id):undefined;
+  };
+  document.addEventListener('DOMContentLoaded',function(){
+    var links=document.querySelectorAll('[data-page="creatorRewards"]');
+    links.forEach(function(link){link.addEventListener('click',function(e){e.preventDefault();showCreatorRewards();});});
+  });
 })();
 </script>
 

@@ -235,17 +235,103 @@ const shared=new URLSearchParams(location.hash.slice(1)).get("video");init().the
     "🌐 Language / ভাষা":"🌐 Language",
     "Choose your preferred language / আপনার পছন্দের ভাষা বেছে নিন":"Choose your preferred language"
   };
+  Object.assign(dictionary, {
+    "ভিডিও খুঁজুন":"Search videos", "ভিডিও খুঁজুন...":"Search videos...",
+    "ভিডিও বা চ্যানেল খুঁজুন...":"Search videos or channels...", "আপনার চ্যানেল":"Your channel",
+    "আপনার ভিডিও":"Your videos", "ভিডিওর নাম *":"Video title *", "বর্ণনা":"Description",
+    "ক্যাটাগরি":"Category", "ভিডিওর ধরন":"Video type", "ভিডিও ফাইল *":"Video file *",
+    "Thumbnail (ঐচ্ছিক)":"Thumbnail (Optional)", "এই ভিডিও ডাউনলোড করার অনুমতি দিন":"Allow downloads for this video",
+    "সর্বোচ্চ ভিডিও সাইজ ৫০০ MB। নিজের বা অনুমতিপ্রাপ্ত ভিডিও আপলোড করুন।":"Maximum video size is 500 MB. Upload only videos you own or have permission to use.",
+    "সর্বোচ্চ ভিডিও সাইজ ৫০০ MB। নিজের বা অনুমতিপ্রাপ্ত ভিডিও আপলোড করুন.":"Maximum video size is 500 MB. Upload only videos you own or have permission to use.",
+    "আপলোড থেকে Shorts প্রকাশ করুন।":"Publish Shorts from Upload.", "এখনো Shorts নেই":"No Shorts yet",
+    "ভিডিও লোড হচ্ছে…":"Loading videos…", "কোনো ভিডিও পাওয়া যায়নি":"No videos found",
+    "অন্য কিছু লিখে খুঁজুন।":"Try another search.", "কোনো ভিডিও নেই।":"No videos yet.",
+    "এই চ্যানেলে ভিডিও নেই।":"This channel has no videos.", "এখনো কোনো মন্তব্য নেই।":"No comments yet.",
+    "মন্তব্য লিখুন...":"Write a comment...", "এখনো ভিডিও আপলোড করেননি।":"You haven't uploaded any videos yet.",
+    "Subscriptions দেখতে Login করুন।":"Log in to view subscriptions.", "এখনো কোনো চ্যানেল Subscribe করেননি।":"You haven't subscribed to any channels yet.",
+    "ভিডিও প্রকাশিত হয়েছে":"Video published successfully", "ভিডিও লোড হয়নি":"Video failed to load",
+    "ভিডিও পাওয়া যায়নি।":"Video not found.", "ভিডিওর মালিক ডাউনলোডের অনুমতি দেননি।":"The creator has not allowed downloads.",
+    "এই ভিডিওর মালিক ডাউনলোডের অনুমতি দেননি।":"The creator has not allowed downloads.",
+    "ভিডিও যাচাই হচ্ছে…":"Checking video…", "ভিডিও আপলোড হচ্ছে…":"Uploading video…",
+    "ভিডিও সর্বোচ্চ ৫০০ MB হতে পারবে":"Video size cannot exceed 500 MB.", "Shorts সর্বোচ্চ ৩ মিনিট":"Shorts can be up to 3 minutes.",
+    "ভিডিও duration পড়া যায়নি":"Could not read video duration.", "ভিডিও ফাইল পড়া যাচ্ছে না":"Unable to read video file.",
+    "প্রোফাইল সেভ করুন":"Save profile", "সেভ হচ্ছে…":"Saving…", "প্রোফাইল সেভ হয়েছে":"Profile saved.",
+    "ছবি ৮ MB-এর কম হতে হবে":"Image must be smaller than 8 MB.", "JPG, PNG বা WEBP ছবি দিন":"Please choose a JPG, PNG, or WEBP image.",
+    "লিংক কপি হয়েছে":"Link copied.", "শেয়ার করা যায়নি":"Could not share.", "Login করুন।":"Please log in.",
+    "অ্যাকাউন্ট দেখতে":"To view your account", "নতুন?":"New here?", "আগে অ্যাকাউন্ট আছে?":"Already have an account?",
+    "অ্যাকাউন্ট তৈরি হয়েছে। ইমেইল যাচাই করে Login করুন।":"Account created. Verify your email, then log in.",
+    "Admin Dashboard":"Admin Dashboard", "BD Tube পরিচালনা কেন্দ্র":"BD Tube Control Center",
+    "মোট ভিডিও":"Total videos", "প্রকাশিত ভিডিও":"Published videos", "Hidden ভিডিও":"Hidden videos",
+    "মোট লাইক":"Total likes", "মোট কমেন্ট":"Total comments", "মোট Subscribe":"Total subscriptions",
+    "ভিডিও ম্যানেজ":"Manage videos", "কমেন্ট ম্যানেজ":"Manage comments", "সিস্টেম তথ্য":"System information",
+    "ভিডিও":"Videos", "কমেন্ট":"Comments", "রিপোর্ট":"Reports", "Creator আবেদন":"Creator applications",
+    "সেটিংস":"Settings", "তথ্য":"Information", "Admin নিরাপত্তা":"Admin security",
+    "এই প্যানেল শুধু অনুমোদিত Admin-এর জন্য।":"This panel is available only to authorized admins.",
+    "Admin অনুমতি Supabase-এর":"Admin access is verified by Supabase", "এই প্যানেল শুধু অনুমোদিত Admin অ্যাকাউন্টে দেখা যাবে।":"This panel is visible only to authorized admin accounts.",
+    "কমেন্ট Delete":"Delete comment", "কোনো কমেন্ট নেই।":"No comments.", "কমেন্ট লোড হয়নি:":"Comments could not be loaded:",
+    "রিপোর্ট লোড হচ্ছে…":"Loading reports…", "রিপোর্ট লোড হয়নি:":"Reports could not be loaded:",
+    "কোনো রিপোর্ট নেই।":"No reports.", "Creator আবেদন লোড হচ্ছে…":"Loading creator applications…",
+    "আবেদন লোড হয়নি:":"Applications could not be loaded:", "কোনো Creator আবেদন নেই।":"No creator applications.",
+    "কারণ দেওয়া হয়নি":"No reason provided", "বিস্তারিত নেই":"No details provided", "আপডেট হয়নি:":"Update failed:",
+    "সেটিংস লোড হচ্ছে…":"Loading settings…", "ওয়েবসাইট সেটিংস":"Website settings", "বিজ্ঞাপন সেটিংস":"Ad settings",
+    "বিজ্ঞাপন চালু":"Enable ads", "নতুন Registration চালু":"Enable new registrations", "সেটিংস সেভ":"Save settings",
+    "বিজ্ঞাপন সেটিংস সেভ":"Save ad settings", "সেটিংস সেভ হয়েছে।":"Settings saved.", "সেভ হয়নি:":"Save failed:",
+    "এই Admin email-এর settings row পাওয়া যায়নি; SQL/row তৈরি না থাকলে সেভ হবে না।":"No settings row was found for this admin email. Saving requires the SQL setup and a settings row.",
+    "শুধু সেটিংস সংরক্ষণ হবে; বিজ্ঞাপন নেটওয়ার্কের অনুমোদন বা আয় তৈরি হবে না।":"This only saves settings; it does not approve an ad network or generate revenue.",
+    "যেমন: adsense (অনুমোদন ছাড়া বিজ্ঞাপন আয় হবে না)":"Example: adsense (approval is required before earning ad revenue)",
+    "ভিডিওর ডাটাবেস রেকর্ড মুছবেন? Storage ফাইল আলাদাভাবে থাকতে পারে।":"Delete this video's database record? Its storage file may remain separately.",
+    "এই কমেন্টটি মুছে ফেলবেন?":"Delete this comment?", "মুছতে পারেনি:":"Could not delete:",
+    "আপডেট হয়নি:":"Update failed:", "আপলোড ব্যর্থ:":"Upload failed:",
+    "Chrome menu থেকে Add to Home screen / Install app বেছে নিন।":"From the Chrome menu, choose Add to Home screen / Install app.",
+    "🌐 Language / ভাষা":"🌐 Language", "Choose your preferred language / আপনার পছন্দের ভাষা বেছে নিন":"Choose your preferred language",
+    "Channel name":"Channel name", "Profile photo":"Profile photo", "Channel banner":"Channel banner",
+    "ভিডিও বা চ্যানেল খুঁজুন...":"Search videos or channels...", "চ্যানেলের নাম":"Channel name", "পরিচিতি":"Bio"
+  });
+  Object.assign(dictionary, {
+    "সব":"All", "চ্যানেলের নাম":"Channel name", "প্রোফাইল সেভ করুন":"Save profile", "প্রোফাইল সেভ হয়েছে":"Profile saved",
+    "সেভ হচ্ছে…":"Saving…", "অ্যাকাউন্ট দেখতে":"To view your account", "করুন।":".",
+    "লোড হচ্ছে…":"Loading…", "ভিডিও লোড হয়নি":"Video failed to load", "ভিডিও লোড হয়নি:":"Video failed to load:",
+    "ড্যাশবোর্ড লোড হচ্ছে…":"Loading dashboard…", "ড্যাশবোর্ড আপডেট হয়েছে":"Dashboard updated",
+    "ড্যাশবোর্ড আংশিক লোড হয়েছে —":"Dashboard partially loaded —", "Admin অনুমতি পাওয়া যায়নি। সঠিক Admin অ্যাকাউন্টে Login করুন।":"Admin access denied. Please log in with the correct admin account.",
+    "এই প্যানেল শুধু অনুমোদিত Admin-এর জন্য।":"This panel is available only to authorized admins.",
+    "Like হয়নি:":"Like failed:", "Subscribe আপডেট হয়নি:":"Subscription update failed:", "ডাউনলোড শুরু হয়নি:":"Download could not start:",
+    "প্রোফাইল সেভ হয়নি:":"Profile could not be saved:", "আপলোড ব্যর্থ:":"Upload failed:", "Comment হয়নি:":"Comment failed:",
+    "Comment লোড হয়নি:":"Comments could not be loaded:", "রিপোর্ট লোড হয়নি:":"Reports could not be loaded:",
+    "আবেদন লোড হয়নি:":"Applications could not be loaded:", "ভিডিও লোড হয়নি:":"Videos could not be loaded:",
+    "এই চ্যানেলে ভিডিও নেই।":"This channel has no videos.", "নতুন ভিডিও নেই।":"No new videos.",
+    "এখনো কোনো চ্যানেল Subscribe করেননি।":"You haven't subscribed to any channels yet.",
+    "সর্বশেষ ২০০টি ভিডিও":"Latest 200 videos", "ভিডিওর নাম খুঁজুন":"Search video titles", "সব ভিডিও":"All videos",
+    "প্রকাশিত":"Published", "শেষ আপডেট:":"Last updated:", "বিজ্ঞাপন চালু":"Enable ads",
+    "ভিডিও আপলোড করুন":"Upload video", "এই ভিডিও ডাউনলোড করার অনুমতি দিন":"Allow this video to be downloaded",
+    "Admin comment RLS SQL চালু আছে কি না পরীক্ষা করুন।":"Check whether the Admin comment RLS SQL has been applied.",
+    "এই টেবিলের Admin RLS SQL চালু করুন।":"Apply the Admin RLS SQL for this table.",
+    "এই Admin email-এর settings row পাওয়া যায়নি; SQL/row তৈরি না থাকলে সেভ হবে না।":"No settings row was found for this admin email. The settings cannot be saved until the SQL and row are in place.",
+    "ভিডিওর মালিক ডাউনলোডের অনুমতি দেননি।":"The creator has not allowed downloads.",
+    "সেটিংস সেভ হয়েছে।":"Settings saved.", "মুছতে পারেনি:":"Could not delete:", "আপডেট হয়নি:":"Update failed:",
+    "ভিডিওর ডাটাবেস রেকর্ড মুছবেন? Storage ফাইল আলাদাভাবে থাকতে পারে।":"Delete the video's database record? Its storage file may remain separately.",
+    "এই কমেন্টটি মুছে ফেলবেন?":"Delete this comment?", "ad_settings টেবিলে সেটিংস row পাওয়া যায়নি। আগে id=1 row তৈরি করতে হবে।":"No settings row was found in ad_settings. Create the id=1 row first.",
+    "অ্যাকাউন্ট তৈরি হয়েছে। ইমেইল যাচাই করে Login করুন।":"Account created. Verify your email, then log in.",
+    "চ্যানেলের নাম":"Channel name", "বর্ণনা":"Description", "ভিডিওর ধরন":"Video type", "ভিডিও ফাইল *":"Video file *",
+    "সর্বোচ্চ ভিডিও সাইজ ৫০০ MB। নিজের বা অনুমতিপ্রাপ্ত ভিডিও আপলোড করুন।":"Maximum video size is 500 MB. Upload only videos you own or have permission to use."
+  });
   const reverse = Object.fromEntries(Object.entries(dictionary).map(([en,bn])=>[bn,en]));
   const selector = document.getElementById("bdLanguageSelect");
   if (!selector) return;
   const originals = new WeakMap();
-  const skipText = node => node.parentElement?.closest("script,style,textarea,input,select,option,[data-no-translate]");
+  const lookupTranslation = (value, lang) => {
+    const map = lang === "bn" ? dictionary : reverse;
+    const key = String(value ?? "").trim();
+    if (map[key]) return map[key];
+    const prefix = Object.keys(map).filter(k => key.startsWith(k) && key.length > k.length).sort((a,b)=>b.length-a.length)[0];
+    return prefix ? map[prefix] + key.slice(prefix.length) : null;
+  };
+  const skipText = node => node.parentElement?.closest("script,style,textarea,input,select,[data-no-translate]");
   function translateNode(node, lang) {
     if (node.nodeType === Node.TEXT_NODE) {
       if (skipText(node)) return;
       if (!originals.has(node)) originals.set(node,node.nodeValue);
-      const original = originals.get(node), key = original.trim();
-      const translated = lang === "bn" ? dictionary[key] : reverse[key];
+      const original = originals.get(node);
+      const translated = lookupTranslation(original,lang);
       if (translated) {
         const lead = original.match(/^\s*/)?.[0] || "";
         const tail = original.match(/\s*$/)?.[0] || "";
@@ -254,12 +340,12 @@ const shared=new URLSearchParams(location.hash.slice(1)).get("video");init().the
       return;
     }
     if (node.nodeType !== Node.ELEMENT_NODE || node.id === "bdLanguageSettings") return;
-    ["placeholder","title"].forEach(attr => {
+    ["placeholder","title","aria-label","alt"].forEach(attr => {
       if (!node.hasAttribute(attr)) return;
       const keyName = "data-bd-original-" + attr;
       if (!node.hasAttribute(keyName)) node.setAttribute(keyName,node.getAttribute(attr));
-      const original = node.getAttribute(keyName), key = original.trim();
-      const translated = lang === "bn" ? dictionary[key] : reverse[key];
+      const original = node.getAttribute(keyName);
+      const translated = lookupTranslation(original,lang);
       node.setAttribute(attr,translated || original);
     });
     [...node.childNodes].forEach(child=>translateNode(child,lang));
@@ -271,6 +357,10 @@ const shared=new URLSearchParams(location.hash.slice(1)).get("video");init().the
     try { localStorage.setItem("bdtube-language",lang); } catch(e) {}
     translateNode(document.body,lang);
   }
+  const nativeAlert = window.alert.bind(window);
+  const nativeConfirm = window.confirm.bind(window);
+  window.alert = message => nativeAlert(lookupTranslation(message,selector.value) || message);
+  window.confirm = message => nativeConfirm(lookupTranslation(message,selector.value) || message);
   selector.addEventListener("change",()=>applyLanguage(selector.value));
   let saved = "en";
   try { saved = localStorage.getItem("bdtube-language") || "en"; } catch(e) {}
